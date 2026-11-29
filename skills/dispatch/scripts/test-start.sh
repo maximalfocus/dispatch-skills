@@ -57,7 +57,8 @@ jq -r '.hooks.UserPromptSubmit[0].hooks[0].command' "$hooks" | sh
 EOF
 chmod +x "$fake/tmux" "$fake/herdr" "$fake/agent"
 export FAKE="$fake" DISPATCH_TMUX="$fake/tmux" DISPATCH_HERDR="$fake/herdr" \
-  DISPATCH_AGENT_BIN="$fake/agent" DISPATCH_TERM=tmux DISPATCH_START_WAIT=5
+  DISPATCH_AGENT_BIN="$fake/agent" DISPATCH_TERM=tmux DISPATCH_START_WAIT=5 \
+  DISPATCH_LOAD5=0 DISPATCH_FREE_GB=100
 reset() {
   : > "$fake/panes"; rm -f "$fake/term.calls" "$fake/agent.args"; echo ok > "$fake/agent-mode"
   rm -rf "$st/workers" "$st/guard"
@@ -154,6 +155,17 @@ check "a relaunch does not count itself" '[ "$rc" -eq 0 ]'
 printf 'WIP-limit: 1\n' > "$repo/AGENTS.md"; g add -A; g commit -q -m rules
 reset; brief 31; start --brief "$b"; brief 32; start --brief "$b"
 check "the WIP-limit rule line is honoured" '[ "$rc" -eq 75 ] && says "limit is 1"'
+
+# 4b. The host limit: an overloaded or full host queues the start; a rule line moves the bar.
+printf 'WIP-limit: 9\n' > "$repo/AGENTS.md"; g add -A; g commit -q -m rules
+reset; before=$(opened); brief 33; DISPATCH_LOAD5=999.5 start --brief "$b"
+check "an overloaded host queues the start" \
+  '[ "$rc" -eq 75 ] && says "^queued: host load 999.5" && [ "$(opened)" = "$before" ]'
+DISPATCH_FREE_GB=2 start --brief "$b"
+check "a host short of disk queues the start" '[ "$rc" -eq 75 ] && says "2 GB free"'
+printf 'WIP-limit: 9\nHost-limit: load=1000 disk=1\n' > "$repo/AGENTS.md"; g add -A
+g commit -q -m rules; DISPATCH_LOAD5=999.5 DISPATCH_FREE_GB=2 start --brief "$b"
+check "the Host-limit rule line is honoured" '[ "$rc" -eq 0 ]'
 
 # 5. A Brief with a field it cannot read is not Ready.
 reset
