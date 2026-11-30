@@ -197,7 +197,7 @@ loses anything is a defect in the records.
 ## Mechanics (scripts own these; see `DESIGN.md` §12 for contracts)
 
 In `scripts/` (usage in each header) `watch.sh`, `drain.sh`, `land.sh`, `teardown.sh`, `envlock.sh`,
-`role-guard.sh`, `start.sh` (WIP: 75), `inbox.sh`, `turnend-guard.sh`, `autoarm.sh`, `board.sh`.
+`role-guard.sh`, `start.sh` (limits: 75), `inbox.sh`, `turnend-guard.sh`, `autoarm.sh`, `board.sh`.
 
 ## Never
 
