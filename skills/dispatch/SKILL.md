@@ -190,9 +190,9 @@ projects' rules; a feature issue here files its twin there by XPROJ. Never steer
 
 ## Continuity
 
-At each milestone, or when your context is large, rotate: confirm the records are current, write a
-short handover pointing to them, and let a fresh session continue with `/dispatch`. A rotation that
-loses anything is a defect in the records.
+At a milestone or a `rotate` wake (the watcher counts your compactions), rotate when quiet (no land
+half-done, no check of yours running): records current, a short handover, a fresh `/dispatch`
+session, the user told where to talk. A rotation that loses anything is a defect in the records.
 
 ## Mechanics (scripts own these; see `DESIGN.md` §12 for contracts)
 

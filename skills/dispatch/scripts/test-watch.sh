@@ -25,7 +25,7 @@ chmod +x "$fake/gh"
 echo '[]' > "$fake/comments.json"; echo '[]' > "$fake/pulls.json"
 # Hermetic: the operator's own dispatch environment must not decide the outcome.
 unset DISPATCH_STATE DISPATCH_IDLE_SECS DISPATCH_TRUSTED_LOGINS DISPATCH_TRUSTED_AUTHORS \
-  DISPATCH_REPO DISPATCH_GH DS_LOCK_TRIES
+  DISPATCH_REPO DISPATCH_GH DS_LOCK_TRIES DISPATCH_ROTATE_AFTER CLAUDE_CODE_SESSION_ID
 export FAKE="$fake" DISPATCH_GH="$fake/gh" DISPATCH_REPO=o/r DISPATCH_POLL=0
 st="$repo/.dispatch/state"
 watch() { (cd "$repo" && "$here/watch.sh" --once "$@"); }
@@ -216,6 +216,25 @@ check "20th failure in a row wakes" '[ "$rc" -eq 0 ] && has "error GitHub unreac
 drain --ack-through 999 >/dev/null; echo '[]' > "$fake/comments.json"
 watch >/dev/null 2>&1
 check "a success resets the counter" '[ "$(cat "$st/gh-fails")" = 0 ]'
+
+# 12. A session compacted DISPATCH_ROTATE_AFTER times wakes once to rotate; fewer stays quiet.
+tr="$tmp/transcripts/p"; mkdir -p "$tr"; b='{"type":"system","subtype":"compact_boundary"}'
+printf '%s\n%s\n' "$b" "$b" > "$tr/s1.jsonl"
+export DISPATCH_TRANSCRIPTS="$tmp/transcripts" CLAUDE_CODE_SESSION_ID=s1
+watch >/dev/null 2>&1; rc=$?
+check "two compactions stay quiet" '[ "$rc" -eq 124 ]'
+echo "$b" >> "$tr/s1.jsonl"
+out=$(watch 2>/dev/null); rc=$?
+check "the third compaction wakes to rotate" \
+  '[ "$rc" -eq 0 ] && has "rotate this session was compacted 3"'
+drain --ack-through 999 >/dev/null; echo "$b" >> "$tr/s1.jsonl"
+watch >/dev/null 2>&1; rc=$?
+check "a rotate wake comes once per session" '[ "$rc" -eq 124 ]'
+cp "$tr/s1.jsonl" "$tr/s2.jsonl"
+( export CLAUDE_CODE_SESSION_ID=s2 DISPATCH_ROTATE_AFTER=0
+  cd "$repo" && "$here/watch.sh" --once ) >/dev/null 2>&1; rc=$?
+check "DISPATCH_ROTATE_AFTER=0 turns it off" '[ "$rc" -eq 124 ]'
+unset DISPATCH_TRANSCRIPTS CLAUDE_CODE_SESSION_ID
 
 echo "test-watch: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
