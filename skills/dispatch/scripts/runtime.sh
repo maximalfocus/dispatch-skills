@@ -109,3 +109,11 @@ rt_agent() {  # agent settings-file prompt — print the command that starts a w
     *) return 1 ;;
   esac
 }
+
+rt_compactions() {  # print how often the running agent's session was compacted; nothing if unknown
+  local f  # Claude Code: each compaction leaves a compact_boundary record in the session transcript
+  [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] || return 0
+  for f in "${DISPATCH_TRANSCRIPTS:-$HOME/.claude/projects}"/*/"$CLAUDE_CODE_SESSION_ID".jsonl; do
+    [ -f "$f" ] && { grep -c '"subtype":"compact_boundary"' "$f"; return 0; }
+  done
+}
