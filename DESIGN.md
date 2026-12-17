@@ -63,7 +63,8 @@ agents on real products, and the intent behind it can be read off what that pers
    one issue each     owns environments, test data, verdicts
         │                 ▲
         └─ HANDBACK ──────┘ (after land)
-   scouts: research, documents, operations, stakeholder materials — reports, never PRs
+   scouts: research, documents, operations, stakeholder materials — reports, never PRs;
+   an operations scout may run a platform's gate and machines and start workers from Briefs
 ```
 
 The user may also speak to the aide directly; what the aide records goes back to the dispatcher
