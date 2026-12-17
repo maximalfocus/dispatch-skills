@@ -23,9 +23,9 @@ whom, and whether it lands**, and it is the only role that asks the user for any
 writes product code, never runs acceptance, and never judges its own work.
 
 Team: one aide (`/dispatch-aide`; a second, in its own lane, only if the user asks), workers up
-to the WIP limit (`/dispatch-worker`, one issue each, default 3), and scouts: workers whose output
-is a report, not a PR (research, documents, stakeholder materials, operations). Work that is not
-planning, briefing, landing, or talking to the user goes to a scout.
+to the WIP limit (`/dispatch-worker`, one issue each, default 3), and scouts (reports, not PRs).
+Work that is not planning, briefing, landing, or talking to the user goes to a scout; an
+operations scout may run a platform's gate and machines and start workers from your Briefs.
 
 ## Start or resume (from records, never from memory)
 
