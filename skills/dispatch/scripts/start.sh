@@ -16,7 +16,8 @@
 # the LIMITS line write=<paths> and deny=<paths>, up to the first ';'. A field it cannot read is
 # a failed start: the issue is not Ready. Then, in order:
 #   1. refuse over the WIP limit (the `WIP-limit:` rule line, default 3) with exit 75; scouts and
-#      a relaunch of the same id do not count
+#      a relaunch of the same id do not count; refuse too when the host's 5-minute load or free
+#      disk is past the `Host-limit:` rule line (load=3 per core, disk=10 GB by default)
 #   2. create the linked worktree on branch issue-<n> from the remote base, or reuse it
 #   3. record the folder as trusted in the agent's own config
 #   4. write the worker's role-guard config (role, root, write, deny) and its hooks, and require
@@ -30,8 +31,10 @@
 # terminal is left open to look at. No permission-bypass flag is ever added.
 # Claude Code gets its hooks per session (--settings). Codex runs only hooks its user has reviewed
 # and trusted, so its hooks are user-level and installed once: see --codex-hooks.
-# Exit: 0 started and confirmed · 75 over the WIP limit, nothing started · 1 failed start, usage.
-# Env: DISPATCH_AGENT (claude), DISPATCH_REMOTE (origin), DISPATCH_START_WAIT, and runtime.sh's.
+# Exit: 0 started and confirmed · 75 over the WIP or host limit, nothing started · 1 failed start,
+# usage.
+# Env: DISPATCH_AGENT (claude), DISPATCH_REMOTE (origin), DISPATCH_START_WAIT, DISPATCH_LOAD5 and
+# DISPATCH_FREE_GB (override the host readings), and runtime.sh's.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=lib.sh
@@ -123,6 +126,23 @@ if [ "$kind" = worker ]; then
   done
   if [ "$n" -ge "$limit" ]; then
     echo "queued: $n workers are in flight and the WIP limit is $limit; $id was not started"
+    exit 75
+  fi
+  # The host too (`Host-limit: load=<per core> disk=<GB>`, default 3 and 10): on a host that is
+  # swapping or out of disk, gates time out and timing tests fail for no fault of the PR.
+  hl=$(ds_rule HEAD Host-limit | head -n 1)
+  lmax=$(sed -n 's/.*load=\([0-9][0-9]*\).*/\1/p' <<<"$hl")
+  dmin=$(sed -n 's/.*disk=\([0-9][0-9]*\).*/\1/p' <<<"$hl")
+  cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+  load=${DISPATCH_LOAD5:-$(cut -d' ' -f2 /proc/loadavg 2>/dev/null)}
+  [ -n "$load" ] || load=$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $3}')
+  free=${DISPATCH_FREE_GB:-$(df -Pk "$root" | awk 'NR==2 {print int($4 / 1048576)}')}
+  if [ "${load%.*}" -ge $(( ${lmax:-3} * cores )) ] 2>/dev/null; then
+    echo "queued: host load $load on $cores cores is over ${lmax:-3} per core; $id was not started"
+    exit 75
+  fi
+  if [ "$free" -lt "${dmin:-10}" ] 2>/dev/null; then
+    echo "queued: ${free} GB free on the host, under ${dmin:-10} GB; $id was not started"
     exit 75
   fi
 fi
