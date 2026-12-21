@@ -18,6 +18,13 @@
 #             once per worker and TIMEBOX; <id>.meta holds timebox= (seconds), started=, branch=
 #   inbox     a worker left a message unread after its rings, or its terminal is gone (inbox.sh)
 #   error     GitHub unreachable for 20 polls in a row       key error:github:<hour>
+#   silent    the file beats/<name> in the state dir went untouched for the minutes its rule line
+#             "Heartbeat: <name> <minutes>" (the project's rules at HEAD) names. Whatever keeps
+#             that thing alive touches the file on each success, so a keeper that fails and one
+#             that died both wake, once an outage. Give it more minutes than the thing takes to
+#             heal by itself.                                key silent:<name>:<last beat>
+#   back      that file touched again after a silent wake    key back:<name>:<last beat>
+#             A Heartbeat line that cannot be read is one error wake  key error:heartbeat:<name>
 #   rotate    this dispatcher session was compacted DISPATCH_ROTATE_AFTER (3) times; 0 turns it off
 #             (runtime.sh rt_compactions)                    key rotate:<session>
 # A comment counts when its author login is in DISPATCH_TRUSTED_LOGINS (default: the login gh
@@ -219,6 +226,28 @@ poll_rotate() {  # a long-compacted session rotates from records (SKILL.md, Cont
   ds_enqueue "$st" rotate "rotate:$CLAUDE_CODE_SESSION_ID" "this session was compacted $n times"
 }
 
+poll_beats() {  # silence is the signal: a keeper that fails and one that died both stop touching
+  local name mins f mark at now
+  now=$(date +%s)
+  ds_rule HEAD Heartbeat | while read -r name mins _; do
+    case $name in ''|.*|*[!A-Za-z0-9._-]*) mins= ;; esac
+    case $mins in ''|0*|*[!0-9]*)
+      ds_enqueue "$st" error "error:heartbeat:$name" "unreadable rule line: Heartbeat: $name $mins"
+      continue ;;
+    esac
+    mkdir -p "$st/beats"; f="$st/beats/$name"; mark="$st/beats/.$name"
+    at=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null)  # GNU first, then BSD
+    case $at in ''|*[!0-9]*) at=0 ;; esac  # no file yet: silent since ever
+    if [ $((now - at)) -ge $((mins * 60)) ]; then
+      [ "$(cat "$mark" 2>/dev/null)" = "$at" ] || {  # the mark holds the outage already woken for
+        ds_enqueue "$st" silent "silent:$name:$at" "heartbeat $name: no beat for $mins min" &&
+          echo "$at" > "$mark"; }
+    elif [ -f "$mark" ]; then
+      ds_enqueue "$st" back "back:$name:$(cat "$mark")" "heartbeat $name is back"; rm -f "$mark"
+    fi
+  done
+}
+
 # Wakes left from a run that ended before they were acknowledged come first.
 ds_print_queue "$st" && exit 0
 
@@ -238,6 +267,7 @@ while :; do
   echo "$fails" > "$st/gh-fails"
   poll_workers
   poll_rotate
+  poll_beats
   "$here/inbox.sh" tick
   ds_print_queue "$st" && exit 0
   [ "$once" -eq 0 ] || exit 124
