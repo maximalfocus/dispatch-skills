@@ -183,9 +183,14 @@ a failure shown at the requested head; a defect the base already had is filed se
 the change reproduces it or makes it newly reachable, and for tier 1 the core scenario also runs
 on the previous accepted head so a regression is told from an old defect (where none exists — a
 project's first issue — the base head stands in and is recorded). An executor's result that
-does not name its head and method does not count. Where more than one vendor is available, the
-aide and its executors run on a model family the workers are not on, because a judge that shares
-the maker's blind spots is a weaker judge.
+does not name its head and method does not count. A new or changed instrument (a runner, a
+probe, a kit recipe) decides nothing until it got a known-bad and a known-good case right through
+the real path: in one project five verdicts came from the instrument, not the product (a runner
+that carried state from one case into the next put wrong counts on two issues; a harness that
+went round the product's own guard gave a PASS for calls the product refused; a kit pointed at
+an empty port reported a system down on a release night). Where more than one vendor is
+available, the aide and its executors run on a model family the workers are not on, because a
+judge that shares the maker's blind spots is a weaker judge.
 
 Acceptance depth follows risk: **tier 1** (money, data, security, irreversible writes, core
 flows) gets the full plan on the real environment every time; **tier 2** gets the core path;
