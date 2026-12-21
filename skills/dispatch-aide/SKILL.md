@@ -127,6 +127,11 @@ environment, each holding that environment's lock). They run steps; you alone gi
 executor result that does not name the head and the method it ran is discarded and run once more;
 a second miss is NOT-RUN, never a pass.
 
+An instrument that is new or changed (a runner, a probe, a kit recipe) decides nothing until it
+got a known-bad case and a known-good case right through the real path; in a run that reports
+counts both ride among the cases. A control that comes out wrong means the run measured the
+instrument: fix it and report NOT-RUN, never its numbers.
+
 ## What end-to-end means per stack
 
 - **Web frontend**: a preview or staging deployment in a real browser (e.g. Playwright). User
