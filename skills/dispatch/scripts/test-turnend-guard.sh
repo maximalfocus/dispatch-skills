@@ -9,7 +9,7 @@ ok() { pass=$((pass + 1)); }
 no() { fail=$((fail + 1)); echo "FAIL: $*"; }
 check() { if eval "$2"; then ok; else no "$1 (rc=$rc out=$out)"; fi; }
 
-unset DISPATCH_STATE DISPATCH_WORKER DISPATCH_ROLE DS_LOCK_TRIES
+unset CLAUDE_CODE_SESSION_ID DISPATCH_STATE DISPATCH_WORKER DISPATCH_ROLE DS_LOCK_TRIES
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid

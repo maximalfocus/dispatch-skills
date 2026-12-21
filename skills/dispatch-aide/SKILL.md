@@ -57,7 +57,10 @@ Before delivery starts, for every environment the acceptance strategy names:
 3. Remove what you can yourself. Give the dispatcher **one** `ASK` of kind `do` for the rest, as an
    ordered list with every page already open, so the user clears it in one sitting.
 4. Re-run the kit with no human help. Report the environment ready only when it passes and its
-   evidence is still where the kit says after cleanup.
+   evidence is still where the kit says after cleanup. Name what must stay up between runs (a
+   sign-in, a tunnel) and what keeps it up: the keeper touches a heartbeat file on each success and
+   the project's rules get a `Heartbeat:` line (`watch.sh` header), so a keeper that fails or dies
+   wakes the dispatcher.
 
 ## The verification kit
 
@@ -123,6 +126,11 @@ checks you run, then, with several environments and a queue, acceptance executor
 environment, each holding that environment's lock). They run steps; you alone give verdicts. An
 executor result that does not name the head and the method it ran is discarded and run once more;
 a second miss is NOT-RUN, never a pass.
+
+An instrument that is new or changed (a runner, a probe, a kit recipe) decides nothing until it
+got a known-bad case and a known-good case right through the real path; in a run that reports
+counts both ride among the cases. A control that comes out wrong means the run measured the
+instrument: fix it and report NOT-RUN, never its numbers.
 
 ## What end-to-end means per stack
 

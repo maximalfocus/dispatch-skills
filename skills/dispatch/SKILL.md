@@ -23,9 +23,9 @@ whom, and whether it lands**, and it is the only role that asks the user for any
 writes product code, never runs acceptance, and never judges its own work.
 
 Team: one aide (`/dispatch-aide`; a second, in its own lane, only if the user asks), workers up
-to the WIP limit (`/dispatch-worker`, one issue each, default 3), and scouts: workers whose output
-is a report, not a PR (research, documents, stakeholder materials, operations). Work that is not
-planning, briefing, landing, or talking to the user goes to a scout.
+to the WIP limit (`/dispatch-worker`, one issue each, default 3), and scouts (reports, not PRs).
+Work that is not planning, briefing, landing, or talking to the user goes to a scout; an
+operations scout may run a platform's gate and machines and start workers from your Briefs.
 
 ## Start or resume (from records, never from memory)
 
@@ -69,11 +69,11 @@ Do not start delivery until each holds; most stalls later come from skipping one
    is not confirmed is a failed start, not a worker. **Pilot first:** a project's first issue runs
    alone through land and acceptance, and a flaw it shows in the Brief template goes to
    `/dispatch-evolve` before more workers start.
-4. **Watch.** Run `scripts/watch.sh` (beside this skill) in the project; it exits 0 with
-   wakes: a Hand-back, an aide plan, verdict, Ask, or note from your own gh login, a handed-back PR
-   whose head moved, a worker idle with no hand-back, overdue, or leaving its inbox unread, GitHub
-   unreachable. Then `scripts/drain.sh --ack-through <seq>`; never ack before handling. Exit 124 is
-   quiet: send the user nothing.
+4. **Watch.** Run `scripts/watch.sh` (beside this skill) in the project; it exits 0 with wakes: a
+   Hand-back, an aide plan, verdict, Ask, or note from your own gh login, a handed-back PR whose
+   head moved, a worker idle with no hand-back, overdue, or leaving its inbox unread, GitHub
+   unreachable, a `Heartbeat:` line silent or back. Then `scripts/drain.sh --ack-through <seq>`;
+   never ack before handling. Exit 124 is quiet: send the user nothing.
 5. **Land.** On a Hand-back (a worker's, or the aide's for its kit), ask for an update from the base
    if it has since changed code the PR calls or that calls it; else run the land script on the
    handed-back head. It merges only if the live head equals it and every required check reported
@@ -190,9 +190,9 @@ projects' rules; a feature issue here files its twin there by XPROJ. Never steer
 
 ## Continuity
 
-At each milestone, or when your context is large, rotate: confirm the records are current, write a
-short handover pointing to them, and let a fresh session continue with `/dispatch`. A rotation that
-loses anything is a defect in the records.
+At a milestone or a `rotate` wake (the watcher counts your compactions), rotate when quiet (no land
+half-done, no check of yours running): records current, a short handover, a fresh `/dispatch`
+session, the user told where to talk. A rotation that loses anything is a defect in the records.
 
 ## Mechanics (scripts own these; see `DESIGN.md` §12 for contracts)
 

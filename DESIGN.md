@@ -63,7 +63,8 @@ agents on real products, and the intent behind it can be read off what that pers
    one issue each     owns environments, test data, verdicts
         │                 ▲
         └─ HANDBACK ──────┘ (after land)
-   scouts: research, documents, operations, stakeholder materials — reports, never PRs
+   scouts: research, documents, operations, stakeholder materials — reports, never PRs;
+   an operations scout may run a platform's gate and machines and start workers from Briefs
 ```
 
 The user may also speak to the aide directly; what the aide records goes back to the dispatcher
@@ -182,9 +183,14 @@ a failure shown at the requested head; a defect the base already had is filed se
 the change reproduces it or makes it newly reachable, and for tier 1 the core scenario also runs
 on the previous accepted head so a regression is told from an old defect (where none exists — a
 project's first issue — the base head stands in and is recorded). An executor's result that
-does not name its head and method does not count. Where more than one vendor is available, the
-aide and its executors run on a model family the workers are not on, because a judge that shares
-the maker's blind spots is a weaker judge.
+does not name its head and method does not count. A new or changed instrument (a runner, a
+probe, a kit recipe) decides nothing until it got a known-bad and a known-good case right through
+the real path: in one project five verdicts came from the instrument, not the product (a runner
+that carried state from one case into the next put wrong counts on two issues; a harness that
+went round the product's own guard gave a PASS for calls the product refused; a kit pointed at
+an empty port reported a system down on a release night). Where more than one vendor is
+available, the aide and its executors run on a model family the workers are not on, because a
+judge that shares the maker's blind spots is a weaker judge.
 
 Acceptance depth follows risk: **tier 1** (money, data, security, irreversible writes, core
 flows) gets the full plan on the real environment every time; **tier 2** gets the core path;
@@ -305,7 +311,7 @@ screen or prose to decide anything (Article 10.5).
 
 | Script | Contract | Why (firstmate evidence) |
 |---|---|---|
-| `watch` (`skills/dispatch/scripts/watch.sh`) | loop every 15 s; touch a beacon; queue `handback`, `verdict`, `plan`, `ask` and `note` only for `HANDBACK`/`ACCEPT`/`ACCEPTANCE-PLAN`/`ASK`/`NOTE` comment lines (first on their line) whose author is trusted — the login `gh api user` reports (or `DISPATCH_TRUSTED_LOGINS`, and a watcher that cannot learn its own login without that list exits 1 rather than run deaf) or an `author_association` in `DISPATCH_TRUSTED_AUTHORS` (default OWNER/COLLABORATOR) — anyone else's line is noted once on stderr, never a wake; `head` when a handed-back PR's live head moved, `idle` for a worker idle ≥ 5 min with no hand-back just before, `error` after 20 failed GitHub polls; queue rows `epoch, seq, kind, key, payload`, each key once; one watcher per project, reclaimed under a steal mutex; exit 0 with wakes, 124 quiet, 3 already running | swallowed and doubled wakes, alarm floods; a public commenter forging a hand-back |
+| `watch` (`skills/dispatch/scripts/watch.sh`) | loop every 15 s; touch a beacon; queue `handback`, `verdict`, `plan`, `ask` and `note` only for `HANDBACK`/`ACCEPT`/`ACCEPTANCE-PLAN`/`ASK`/`NOTE` comment lines (first on their line) whose author is trusted — the login `gh api user` reports (or `DISPATCH_TRUSTED_LOGINS`, and a watcher that cannot learn its own login without that list exits 1 rather than run deaf) or an `author_association` in `DISPATCH_TRUSTED_AUTHORS` (default OWNER/COLLABORATOR) — anyone else's line is noted once on stderr, never a wake; `head` when a handed-back PR's live head moved, `idle` for a worker idle ≥ 5 min with no hand-back just before, `error` after 20 failed GitHub polls; `silent` when the file `beats/<name>` in the state dir went untouched for the minutes its `Heartbeat: <name> <minutes>` rule line names (whatever keeps that thing alive touches the file on each success, so a keeper that fails and one that died both wake, once an outage), `back` when it is touched again, and `error` for such a line that cannot be read; queue rows `epoch, seq, kind, key, payload`, each key once; one watcher per project, reclaimed under a steal mutex; exit 0 with wakes, 124 quiet, 3 already running | swallowed and doubled wakes, alarm floods; a public commenter forging a hand-back; (new here) a reconnect task failed 613 times over five days and woke nobody, because looking at it was a reminder to the dispatcher, not a wake |
 | `drain` (`skills/dispatch/scripts/drain.sh`) | print queued wakes (124 when empty); `--ack-through <seq>` removes them only after they were handled, so a crash re-handles rather than loses | a finished worker's last event was absorbed and missed |
 | `turnend-guard` (`skills/dispatch/scripts/turnend-guard.sh`) | Stop hook: if work is in flight (worker records exist) and the watcher is not healthy (lock pid alive, beacon younger than 5 min, waited for up to 5 s because `autoarm` starts it at the same Stop), block the stop (exit 2) with the repair line, which is "handle the waiting wakes" when wakes are queued; at most 3 blocks in a row, then allow loudly; inert inside worker worktrees and in a session whose `DISPATCH_ROLE` is not the dispatcher's | sessions sat blind for hours after a turn ended unarmed |
 | `autoarm` (`skills/dispatch/scripts/autoarm.sh`) | Claude Code: a Stop hook with `asyncRewake` (a plain async hook does not wake an idle session) runs the watcher in the foreground and exits 2 with the wakes, which wakes the idle session; it stops the watcher before the hook's own timeout and wakes once to re-arm, so an idle session is never left unarmed; a watcher that fails wakes with the reason, 3 times at most. Codex: `autoarm --checkpoint`, a blocking `watch --seconds 180` call the dispatcher makes before it would stop. `autoarm --hooks` prints the dispatcher's hooks (this, `turnend-guard`, `role-guard`) | the same blind-turn incidents |
