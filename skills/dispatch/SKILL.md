@@ -69,11 +69,11 @@ Do not start delivery until each holds; most stalls later come from skipping one
    is not confirmed is a failed start, not a worker. **Pilot first:** a project's first issue runs
    alone through land and acceptance, and a flaw it shows in the Brief template goes to
    `/dispatch-evolve` before more workers start.
-4. **Watch.** Run `scripts/watch.sh` (beside this skill) in the project; it exits 0 with
-   wakes: a Hand-back, an aide plan, verdict, Ask, or note from your own gh login, a handed-back PR
-   whose head moved, a worker idle with no hand-back, overdue, or leaving its inbox unread, GitHub
-   unreachable. Then `scripts/drain.sh --ack-through <seq>`; never ack before handling. Exit 124 is
-   quiet: send the user nothing.
+4. **Watch.** Run `scripts/watch.sh` (beside this skill) in the project; it exits 0 with wakes: a
+   Hand-back, an aide plan, verdict, Ask, or note from your own gh login, a handed-back PR whose
+   head moved, a worker idle with no hand-back, overdue, or leaving its inbox unread, GitHub
+   unreachable, a `Heartbeat:` line silent or back. Then `scripts/drain.sh --ack-through <seq>`;
+   never ack before handling. Exit 124 is quiet: send the user nothing.
 5. **Land.** On a Hand-back (a worker's, or the aide's for its kit), ask for an update from the base
    if it has since changed code the PR calls or that calls it; else run the land script on the
    handed-back head. It merges only if the live head equals it and every required check reported

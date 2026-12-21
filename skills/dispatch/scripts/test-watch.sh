@@ -236,5 +236,33 @@ cp "$tr/s1.jsonl" "$tr/s2.jsonl"
 check "DISPATCH_ROTATE_AFTER=0 turns it off" '[ "$rc" -eq 124 ]'
 unset DISPATCH_TRANSCRIPTS CLAUDE_CODE_SESSION_ID
 
+# A heartbeat nobody touches wakes once an outage, and once more when it is back.
+drain --ack-through 999 >/dev/null
+g() { git -C "$repo" -c user.name=t -c user.email=t@example.com "$@"; }
+printf 'Heartbeat: vpn 30\nHeartbeat: ../x 5\nHeartbeat: tunnel soon\n' > "$repo/AGENTS.md"
+g add AGENTS.md; g commit -q -m rules
+out=$(watch 2>/dev/null); rc=$?
+check "a heartbeat never touched wakes" \
+  '[ "$rc" -eq 0 ] && has "silent heartbeat vpn: no beat for 30 min"'
+check "an unreadable Heartbeat line is an error wake, never a silent skip" \
+  'has "error unreadable rule line: Heartbeat: ../x" && has "Heartbeat: tunnel soon"'
+drain --ack-through 999 >/dev/null
+watch >/dev/null 2>&1; rc=$?
+check "one wake an outage" '[ "$rc" -eq 124 ]'
+touch "$st/beats/vpn"
+out=$(watch 2>/dev/null); rc=$?
+check "a heartbeat touched again wakes as back" \
+  '[ "$rc" -eq 0 ] && has "back heartbeat vpn is back"'
+drain --ack-through 999 >/dev/null
+watch >/dev/null 2>&1; rc=$?
+check "a fresh heartbeat is quiet" '[ "$rc" -eq 124 ]'
+touch -t 200001010000 "$st/beats/vpn"
+out=$(watch 2>/dev/null); rc=$?
+check "a heartbeat gone stale wakes again" '[ "$rc" -eq 0 ] && has "silent heartbeat vpn"'
+drain --ack-through 999 >/dev/null
+g rm -q AGENTS.md; g commit -q -m "no rules"; rm -rf "$st/beats"
+watch >/dev/null 2>&1; rc=$?
+check "no Heartbeat line, no beats" '[ "$rc" -eq 124 ] && [ ! -d "$st/beats" ]'
+
 echo "test-watch: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
