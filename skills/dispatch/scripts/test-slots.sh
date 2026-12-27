@@ -10,6 +10,8 @@ no() { fail=$((fail + 1)); echo "FAIL: $*"; }
 check() { if eval "$2"; then ok; else no "$1 (rc=$rc out=$out)"; fi; }
 unset DISPATCH_PROJECT DS_LOCK_TRIES DISPATCH_STATE
 export DISPATCH_MACHINE_STATE="$tmp/state" DISPATCH_MACHINES="$tmp/machines" DISPATCH_HOST=Boxa
+# readings that change nothing: 10 cores, load 7 (0.78 per usable core), 30% memory free
+export DISPATCH_CORES=10 DISPATCH_LOAD1=7 DISPATCH_MEMFREE=30
 pids=
 spawn() { sleep 300 & p=$!; pids="$pids $p"; }
 trap 'kill $pids 2>/dev/null; wait 2>/dev/null; rm -rf "$tmp"' EXIT
@@ -153,5 +155,48 @@ check "no slots= line: the env lock only records the project (no limit)" \
   '[ "$rc" -eq 0 ] && [ -z "$(ls "$tmp/state/holders")" ] && [ -f "$tmp/state/seen/alpha" ]'
 slot release env3 --pid "$m"
 unset DISPATCH_STATE DISPATCH_PROJECT
+
+# 10. Slots follow load and memory by themselves, inside min and max; a protection floor on top.
+rm -rf "$tmp/state"; printf 'boxa slots=3 min=1 max=4\n' > "$tmp/machines"
+spawn; q1=$p; spawn; q2=$p; spawn; q3=$p; spawn; q4=$p; spawn; q5=$p
+ask() { slot slot status; }   # status shows the allowed count: "free ... used=0/N" or "full ..."
+DISPATCH_LOAD1=7 slot slot acquire --project a --pid "$q1"
+check "neutral load: the nominal 3 slots" 'says "used=1/3"'
+DISPATCH_LOAD1=1 slot slot acquire --project a --pid "$q2"
+check "idle (0.11 per usable core, 30% mem is too low to grow): still 3" 'says "used=2/3"'
+DISPATCH_LOAD1=1 DISPATCH_MEMFREE=50 slot slot acquire --project a --pid "$q3"
+check "idle with free memory: up to max (4)" 'says "used=3/4"'
+DISPATCH_LOAD1=10 slot slot acquire --project a --pid "$q4"
+check "warm (1.1 per usable core): nominal - 1 = 2, so a new ask waits" \
+  '[ "$rc" -eq 75 ] && says "full host=boxa used=3/2 nominal=3"'
+DISPATCH_LOAD1=7 slot slot release --pid "$q1"; DISPATCH_LOAD1=7 slot slot release --pid "$q2"
+DISPATCH_LOAD1=20 slot slot acquire --project a --pid "$q4"
+check "hot (2.2): min = 1; one slot is held, so it waits" '[ "$rc" -eq 75 ] && says "used=1/1"'
+DISPATCH_LOAD1=7 slot slot release --pid "$q3"
+DISPATCH_LOAD1=20 slot slot acquire --project a --pid "$q4"
+check "hot with none held: the min slot is given" '[ "$rc" -eq 0 ] && says "used=1/1"'
+DISPATCH_LOAD1=7 slot slot release --pid "$q4"
+DISPATCH_LOAD1=30 slot slot acquire --project a --pid "$q5"
+check "protection floor (3.3 per core): no new heavy job at all" \
+  '[ "$rc" -eq 75 ] && says "used=0/0"'
+DISPATCH_MEMFREE=7 slot slot acquire --project a --pid "$q5"
+check "protection floor on memory (under 8% free)" '[ "$rc" -eq 75 ] && says "used=0/0"'
+DISPATCH_MEMFREE=12 slot slot acquire --project a --pid "$q5"
+check "under 15% memory: min" '[ "$rc" -eq 0 ] && says "used=1/1"'
+slot slot release --pid "$q5"
+printf 'boxa slots=3 reserve=5\n' > "$tmp/machines"
+slot slot acquire --project a --pid "$q5"
+check "reserve=5 of 10 cores: load 7 is 1.4 per usable core, so 2 slots" '[ "$rc" -eq 0 ] && says "used=1/2"'
+slot slot release --pid "$q5"
+printf 'boxa slots=3\n' > "$tmp/machines"
+DISPATCH_CORES=8 DISPATCH_LOAD1=7 slot slot acquire --project a --pid "$q5"
+check "default reserve is 1 core on 4+ cores: 7 on 8 cores is 1.0 per usable core, 2 slots" \
+  '[ "$rc" -eq 0 ] && says "used=1/2"'
+DISPATCH_CORES=2 DISPATCH_LOAD1=1 slot slot release --pid "$q5"
+DISPATCH_CORES=2 DISPATCH_LOAD1=1 slot slot acquire --project a --pid "$q5"
+check "no reserve on 2 cores: load 1 is 0.5 per core, nominal 3" '[ "$rc" -eq 0 ] && says "used=1/3"'
+check "the board shows nominal and memory" \
+  'grep -q "slots=1/3 nominal=3 mem_free=30%" "$tmp/state/board.txt"'
+slot slot release --pid "$q5"
 
 echo "slots: $pass passed, $fail failed"; [ "$fail" -eq 0 ]
