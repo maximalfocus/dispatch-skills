@@ -103,4 +103,55 @@ out=$(PATH="$tmp/bin:$PATH" bash "$here/envlock.sh" board --all 2>&1); rc=$?
 check "board --all prints this host and each ssh= host" \
   '[ "$rc" -eq 0 ] && says "board host=boxa" && says "board host=remoteb"'
 
+# 7. Join: a project is active once seen, with no list to edit; it drops out by itself.
+rm -rf "$tmp/state"; printf '* slots=4\n' > "$tmp/machines"
+slot slot join --project gamma
+check "slot join records the project and takes no slot" \
+  '[ "$rc" -eq 0 ] && says "joined host=boxa project=gamma" && [ -z "$(ls "$tmp/state/holders")" ]'
+check "the board lists the active project" \
+  'grep -q "^active project=gamma seen=" "$tmp/state/board.txt"'
+echo $(( $(date +%s) - 23 * 3600 )) > "$tmp/state/seen/gamma"; slot slot status
+check "seen 23 hours ago is still active (24 hours by default)" 'says "active project=gamma"'
+echo $(( $(date +%s) - 25 * 3600 )) > "$tmp/state/seen/gamma"; slot slot status
+check "seen 25 hours ago drops out of the board by itself" \
+  '! says "project=gamma" && [ ! -e "$tmp/state/seen/gamma" ]'
+echo $(( $(date +%s) - 2 * 3600 )) > "$tmp/state/seen/gamma"
+out=$(DISPATCH_ACTIVE_HOURS=1 bash "$here/envlock.sh" slot status 2>&1)
+check "DISPATCH_ACTIVE_HOURS shortens the window" '! says "project=gamma"'
+slot slot join --project "bad name"; check "a bad project name is a usage error" '[ "$rc" -eq 1 ]'
+
+# 8. Idle but recently seen projects count in the shares; a dead holder leaves its project active.
+spawn; j=$p; spawn; k=$p
+slot slot join --project gamma
+slot slot acquire --project alpha --pid "$d"
+echo "beta $(date +%s)" > "$tmp/state/wants/$j"
+slot slot acquire --project alpha --pid "$e"
+check "with gamma active the share is 1 of 4: alpha over its share while beta waits" \
+  '[ "$rc" -eq 75 ] && says "over share host=boxa project=alpha holds=1 allowed=1"'
+{ kill "$d"; wait "$d"; } 2>/dev/null; slot slot status
+check "a dead holder is swept but its project stays active (seen)" \
+  '! says "pid=$d" && says "active project=alpha"'
+rm -f "$tmp/state/wants/$j" "$tmp/state/wants/$e"; rm -rf "$tmp/state"
+
+# 9. The environment lock takes a slot for its holder when the host config has slots=.
+spawn; m=$p; spawn; n=$p
+export DISPATCH_STATE="$tmp/proj" DISPATCH_PROJECT=alpha
+printf 'boxa slots=1\n' > "$tmp/machines"
+slot acquire env1 --pid "$m" --role worker --issue 4
+check "an env lock takes the machine slot too" \
+  '[ "$rc" -eq 0 ] && grep -q "^alpha worker 4 " "$tmp/state/holders/$m"'
+slot acquire env2 --pid "$n"
+check "no slot left: the env lock is refused and not left held" \
+  '[ "$rc" -eq 75 ] && says "no machine slot" && [ ! -e "$tmp/proj/envlocks/env2" ]'
+slot release env1 --pid "$m"
+check "release gives the slot back" '[ "$rc" -eq 0 ] && [ ! -e "$tmp/state/holders/$m" ]'
+slot acquire env2 --pid "$n"; check "and the next env lock gets it" '[ "$rc" -eq 0 ]'
+slot release env2 --pid "$n"
+rm -f "$tmp/machines"; rm -rf "$tmp/state"
+slot acquire env3 --pid "$m"
+check "no slots= line: the env lock only records the project (no limit)" \
+  '[ "$rc" -eq 0 ] && [ -z "$(ls "$tmp/state/holders")" ] && [ -f "$tmp/state/seen/alpha" ]'
+slot release env3 --pid "$m"
+unset DISPATCH_STATE DISPATCH_PROJECT
+
 echo "slots: $pass passed, $fail failed"; [ "$fail" -eq 0 ]

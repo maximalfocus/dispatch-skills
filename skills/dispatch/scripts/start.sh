@@ -27,6 +27,8 @@
 #      window (tmux) of its own, under its name
 #   6. wait up to DISPATCH_START_WAIT (60) seconds for the worker's own hook to write its state,
 #      then append the start to the start log that board.sh accounts from
+#      and record the project as active on this machine (envlock.sh slot join): it joins the
+#      machine's slot shares by starting a worker, with no per-project setup
 # A start that is not confirmed is a failed start, not a worker: its records are removed, and its
 # terminal is left open to look at. No permission-bypass flag is ever added.
 # Claude Code gets its hooks per session (--settings). Codex runs only hooks its user has reviewed
@@ -209,5 +211,6 @@ while :; do
   i=$((i + 1)); sleep 0.2
 done
 echo "$(date +%s) $id $issue $kind $branch" >> "$st/starts"; ds_trim "$st/starts"  # for board.sh
+"$here/envlock.sh" slot join >/dev/null 2>&1 || true  # the project is active on this machine
 echo "started $id issue=#$issue agent=$agent $term=$handle worktree=$wt timebox=$box" \
   "name=$name"

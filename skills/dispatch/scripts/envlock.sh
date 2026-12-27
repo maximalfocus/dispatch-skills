@@ -20,19 +20,26 @@
 #   envlock.sh slot acquire [--project <p>] [--role <role>] [--issue <n>] [--pid <pid>] [--host <h>]
 #   envlock.sh slot release [--pid <pid>] [--host <h>]
 #   envlock.sh slot status [--host <h>]
+#   envlock.sh slot join [--project <p>] [--host <h>]
 #   envlock.sh board [--host <h> | --all]
 #
 # State is per machine, outside any repo: $DISPATCH_MACHINE_STATE (default
 # ~/.local/state/dispatch). Config, also outside any repo: $DISPATCH_MACHINES (default
 # ~/.config/dispatch/machines), one line per host (hostname -s, lower case; "*" = any other host):
 #   <host> slots=<n> [share.<project>=<weight> ...] [share.*=<weight>] [ssh=<target>]
-# No line for a host: 2 slots, equal shares. A project's share is its weight among the projects
-# that now hold a slot or asked within 10 minutes: it may hold floor(slots * weight / total)
-# slots (at least 1) while another project is waiting; free slots nobody waits for are used.
+# No line for a host: 2 slots, equal shares. A project's share is its weight among the active
+# projects: it may hold floor(slots * weight / total) slots (at least 1) while another project is
+# waiting; free slots nobody waits for are used. A project is active while it holds a slot, asked
+# within 10 minutes, or was seen (slot join, slot acquire, a worker start) within
+# $DISPATCH_ACTIVE_HOURS (default 24) hours; after that it drops out of shares and the board by
+# itself. There is no project list: any project joins by using the scripts.
+# The environment lock above takes a slot too, for its holder, when the host's config has a
+# slots= line (none: only the project is recorded as seen); release gives it back.
 # Nothing a holder already has is taken back. A slot whose holder pid is gone is reclaimed.
 #   slot acquire  0 taken, or already ours · 75 no slot, or over its share (holders printed)
 #   slot release  0 released, or not held
 #   slot status   0 a slot is free · 75 all taken; one line per holder and per waiting project
+#   slot join     0 records the project as active, takes no slot (start.sh does it)
 #   board         one file of load and holders (board.txt in the state dir), printed fresh;
 #                 --host reads another machine over ssh, --all every host with ssh= in the config
 # --host <h> runs the same command on h over ssh (bash -s, this script piped in): the holder
@@ -42,7 +49,7 @@ set -u
 usage() {
   echo "usage: envlock.sh acquire <env> [--role <role>] [--issue <n>] [--pid <pid>]" >&2
   echo "       envlock.sh release <env> [--pid <pid>] | envlock.sh status [<env>]" >&2
-  echo "       envlock.sh slot acquire|release|status [--project <p>] [--pid <n>] [--host <h>]" >&2
+  echo "       envlock.sh slot acquire|release|status|join [--project <p>] [--pid <n>]" >&2
   echo "       envlock.sh board [--host <h> | --all]" >&2; exit 1
 }
 
@@ -83,8 +90,8 @@ m_lock() {  # dir — a short critical section; reclaimed only when its owner is
   done
   echo $$ > "$l/pid"
 }
-m_sweep() {  # forget holders and asks whose process is gone, and asks older than 10 minutes
-  local f now; now=$(date +%s)
+m_sweep() {  # forget dead holders and asks, asks over 10 minutes old, and projects not seen lately
+  local f now hrs v; now=$(date +%s)
   for f in "$d"/holders/* "$d"/wants/*; do
     [ -f "$f" ] || continue
     alive "$(basename "$f")" || rm -f "$f"
@@ -92,6 +99,12 @@ m_sweep() {  # forget holders and asks whose process is gone, and asks older tha
   for f in "$d"/wants/*; do
     [ -f "$f" ] || continue
     [ $((now - $(awk '{print $2}' "$f"))) -le 600 ] || rm -f "$f"
+  done
+  hrs=${DISPATCH_ACTIVE_HOURS:-24}; case $hrs in ''|*[!0-9]*) hrs=24 ;; esac
+  for f in "$d"/seen/*; do
+    [ -f "$f" ] || continue
+    v=$(cat "$f" 2>/dev/null); case $v in ''|*[!0-9]*) rm -f "$f"; continue ;; esac
+    [ $((now - v)) -le $((hrs * 3600)) ] || rm -f "$f"
   done
 }
 m_list() {  # print holder and want lines
@@ -104,6 +117,10 @@ m_list() {  # print holder and want lines
   for f in "$d"/wants/*; do
     [ -f "$f" ] || continue
     read -r hp hs < "$f"; echo "want pid=$(basename "$f") project=$hp since=$hs"
+  done
+  for f in "$d"/seen/*; do
+    [ -f "$f" ] || continue
+    echo "active project=$(basename "$f") seen=$(cat "$f")"
   done
 }
 m_board() {  # rewrite board.txt: load, slots, holders (call with the lock held)
@@ -125,14 +142,14 @@ m_main() {  # slot acquire|release|status, or board — never needs a git checko
     shift
   done
   issue=${issue#\#}
-  case $sub in acquire|release|status|board) ;; *) usage ;; esac
+  case $sub in acquire|release|status|join|board) ;; *) usage ;; esac
   case $proj in *[!A-Za-z0-9._-]*) usage ;; esac
   case $role in ''|*[!A-Za-z0-9._-]*) usage ;; esac
   case $issue in -) ;; ''|*[!0-9]*) usage ;; esac
   case $pid in *[!0-9]*) usage ;; esac
   case $host in *[!A-Za-z0-9._@-]*) usage ;; esac
   if [ -n "$host" ]; then  # the same command on the other machine; its own state and config
-    if [ "$sub" = acquire ] && [ -z "$proj" ]; then proj=$(m_project) || exit 1; fi
+    case $sub in acquire|join) [ -n "$proj" ] || proj=$(m_project) || exit 1 ;; esac
     set -- "$sub" ${proj:+--project "$proj"} --role "$role" --issue "$issue" ${pid:+--pid "$pid"}
     [ "$sub" = board ] || set -- slot "$@"
     ssh -o BatchMode=yes -o ConnectTimeout=8 "$host" bash -s -- "$@" < "$0"; return $?
@@ -146,7 +163,7 @@ m_main() {  # slot acquire|release|status, or board — never needs a git checko
     done
     return 0
   fi
-  d=$(m_dir); mkdir -p "$d/holders" "$d/wants" || exit 1
+  d=$(m_dir); mkdir -p "$d/holders" "$d/wants" "$d/seen" || exit 1
   slots=$(m_conf slots); case $slots in ''|*[!0-9]*|0) slots=2 ;; esac
   m_lock "$d/.mutex" || exit 1
   trap 'rm -rf "$d/.mutex"' EXIT
@@ -157,6 +174,11 @@ m_main() {  # slot acquire|release|status, or board — never needs a git checko
       if [ "$used" -lt "$slots" ]; then echo "free host=$(m_host) used=$used/$slots"; return 0; fi
       echo "full host=$(m_host) used=$used/$slots"; return 75 ;;
   esac
+  if [ "$sub" = join ]; then
+    [ -n "$proj" ] || proj=$(m_project) || exit 1
+    date +%s > "$d/seen/$proj"; m_board
+    echo "joined host=$(m_host) project=$proj"; return 0
+  fi
   me=${pid:-$(caller)}
   alive "$me" || { echo "envlock: holder pid $me is not running" >&2; exit 1; }
   if [ "$sub" = release ]; then
@@ -164,10 +186,11 @@ m_main() {  # slot acquire|release|status, or board — never needs a git checko
     echo "released host=$(m_host) pid=$me"; return 0
   fi
   [ -n "$proj" ] || proj=$(m_project) || exit 1
+  date +%s > "$d/seen/$proj"
   if [ -f "$d/holders/$me" ]; then m_board; echo "already held host=$(m_host) pid=$me"; return 0; fi
   # fair share: a project's weight among the projects that hold a slot or asked lately
   act=$( { echo "$proj"; for f in "$d"/holders/* "$d"/wants/*; do
-    [ -f "$f" ] && awk '{print $1}' "$f"; done; } | sort -u)
+    [ -f "$f" ] && awk '{print $1}' "$f"; done; ls "$d/seen"; } | sort -u)
   sum=0; w=1
   for n in $act; do
     x=$(m_conf "share.$n"); [ -n "$x" ] || x=$(m_conf 'share.*')
@@ -256,12 +279,23 @@ case $cmd in
     if [ "$cmd" = release ]; then
       rm -f "$dir/$env"; ds_unlock "$dir/.mutex"
       [ "$held" -eq 1 ] && echo "not held env=$env" || echo "released env=$env"
+      grep -l "^$me " "$dir"/* >/dev/null 2>&1 ||  # still holds another env: keeps its slot
+        ( m_main slot release --pid "$me" ) >/dev/null 2>&1
     elif [ "$held" -eq 0 ]; then
       ds_unlock "$dir/.mutex"; line "already held" "$env"
     else
       [ "$held" -eq 1 ] || echo "envlock: reclaiming $env from pid $hp, which is gone" >&2
       echo "$me $role $issue $(date +%s)" > "$dir/.$env.tmp" && mv "$dir/.$env.tmp" "$dir/$env"
       rc=$?; ds_unlock "$dir/.mutex"; [ "$rc" -eq 0 ] || exit 1
+      if [ -n "$( m_conf slots )" ]; then  # the host has a slots= line: a heavy job needs a slot
+        sout=$( ( m_main slot acquire --pid "$me" --role "$role" --issue "$issue" ) 2>&1 ); src=$?
+        if [ "$src" -ne 0 ]; then
+          rm -f "$dir/$env"; printf '%s\n' "$sout"
+          echo "no machine slot: $env was not taken"; exit "$src"
+        fi
+      else
+        ( m_main slot join ) >/dev/null 2>&1
+      fi
       look "$env"; line acquired "$env"
     fi ;;
 esac
