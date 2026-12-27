@@ -186,7 +186,8 @@ check "under 15% memory: min" '[ "$rc" -eq 0 ] && says "used=1/1"'
 slot slot release --pid "$q5"
 printf 'boxa slots=3 reserve=5\n' > "$tmp/machines"
 slot slot acquire --project a --pid "$q5"
-check "reserve=5 of 10 cores: load 7 is 1.4 per usable core, so 2 slots" '[ "$rc" -eq 0 ] && says "used=1/2"'
+check "reserve=5 of 10 cores: load 7 is 1.4 per usable core, so 2 slots" \
+  '[ "$rc" -eq 0 ] && says "used=1/2"'
 slot slot release --pid "$q5"
 printf 'boxa slots=3\n' > "$tmp/machines"
 DISPATCH_CORES=8 DISPATCH_LOAD1=7 slot slot acquire --project a --pid "$q5"
@@ -194,7 +195,8 @@ check "default reserve is 1 core on 4+ cores: 7 on 8 cores is 1.0 per usable cor
   '[ "$rc" -eq 0 ] && says "used=1/2"'
 DISPATCH_CORES=2 DISPATCH_LOAD1=1 slot slot release --pid "$q5"
 DISPATCH_CORES=2 DISPATCH_LOAD1=1 slot slot acquire --project a --pid "$q5"
-check "no reserve on 2 cores: load 1 is 0.5 per core, nominal 3" '[ "$rc" -eq 0 ] && says "used=1/3"'
+check "no reserve on 2 cores: load 1 is 0.5 per core, nominal 3" \
+  '[ "$rc" -eq 0 ] && says "used=1/3"'
 check "the board shows nominal and memory" \
   'grep -q "slots=1/3 nominal=3 mem_free=30%" "$tmp/state/board.txt"'
 slot slot release --pid "$q5"
