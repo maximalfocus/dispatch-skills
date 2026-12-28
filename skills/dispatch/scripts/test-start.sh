@@ -13,6 +13,8 @@ check() { if eval "$2"; then ok; else no "$1 (rc=$rc out=$out)"; fi; }
 unset DISPATCH_STATE DISPATCH_WORKER DISPATCH_ROLE DISPATCH_GUARD_CONFIG DISPATCH_AGENT TMUX \
   DISPATCH_REMOTE HERDR_ENV CODEX_HOME CLAUDE_PROJECT_DIR DS_LOCK_TRIES HERDR_WORKSPACE_ID \
   HERDR_PANE_ID HERDR_TAB_ID TMUX_PANE
+# never the host's real machines file or slot state
+export DISPATCH_MACHINES="$tmp/no-machines" DISPATCH_MACHINE_STATE="$tmp/machine-state"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
@@ -86,7 +88,7 @@ opened() {  # how many terminals were opened
 reset; brief 12; start --brief "$b"
 check "a worker starts" '[ "$rc" -eq 0 ] && says "^started w12 issue=#12 agent=claude tmux=%1"'
 check "starting a worker records the project as active on the machine (slot join)" \
-  '[ -f "$HOME/.local/state/dispatch/seen/project" ]'
+  '[ -f "$DISPATCH_MACHINE_STATE/seen/project" ]'
 check "its tmux session carries its name" \
   'grep -q "^new-session .* -s project-12 " "$fake/term.calls" && says "name=project-12\$"'
 check "its worktree is on issue-12 from the remote base" \
