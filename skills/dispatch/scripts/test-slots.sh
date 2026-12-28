@@ -201,4 +201,27 @@ check "the board shows nominal and memory" \
   'grep -q "slots=1/3 nominal=3 mem_free=30%" "$tmp/state/board.txt"'
 slot slot release --pid "$q5"
 
+# 11. A one-machine team with no config file at all: 2 slots by load for every project, and the
+# protection floor still keeps the host reachable. Nothing about any team's machines lives here.
+rm -f "$tmp/machines"; rm -rf "$tmp/state"
+spawn; n1=$p; spawn; n2=$p; spawn; n3=$p
+DISPATCH_HOST=Solo slot slot acquire --project alpha --pid "$n1"
+check "no file: the first project takes a slot of the default 2" \
+  '[ "$rc" -eq 0 ] && says "acquired slot host=solo used=1/2"'
+DISPATCH_HOST=Solo slot slot acquire --project beta --pid "$n2"
+check "no file: a second project takes the other" '[ "$rc" -eq 0 ] && says "used=2/2"'
+DISPATCH_HOST=Solo slot slot acquire --project beta --pid "$n3"
+check "no file: a third ask waits and names the holders" \
+  '[ "$rc" -eq 75 ] && says "full host=solo" && says "holder pid=$n1 project=alpha"'
+DISPATCH_HOST=Solo slot board
+check "no file: the board shows this host with nominal 2" \
+  'says "board host=solo " && says "nominal=2"'
+DISPATCH_HOST=Solo slot slot release --pid "$n1"; DISPATCH_HOST=Solo slot slot release --pid "$n2"
+DISPATCH_HOST=Solo DISPATCH_LOAD1=30 slot slot acquire --project alpha --pid "$n1"
+check "no file: the floor on load (3.3 per usable core) gives no slot" \
+  '[ "$rc" -eq 75 ] && says "used=0/0"'
+DISPATCH_HOST=Solo DISPATCH_MEMFREE=7 slot slot acquire --project alpha --pid "$n1"
+check "no file: the floor on memory (under 8% free) gives no slot" \
+  '[ "$rc" -eq 75 ] && says "used=0/0"'
+
 echo "slots: $pass passed, $fail failed"; [ "$fail" -eq 0 ]
