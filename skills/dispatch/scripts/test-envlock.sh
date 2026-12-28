@@ -10,6 +10,8 @@ no() { fail=$((fail + 1)); echo "FAIL: $*"; }
 check() { if eval "$2"; then ok; else no "$1 (rc=$rc out=$out)"; fi; }
 
 unset DISPATCH_STATE DS_LOCK_TRIES
+# never the host's real machines file or slot state
+export DISPATCH_MACHINES="$tmp/no-machines" DISPATCH_MACHINE_STATE="$tmp/machine-state"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
