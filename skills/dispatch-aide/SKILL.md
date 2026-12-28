@@ -155,6 +155,10 @@ write. The kit is the only thing you change in the project's repository.
   60–90 minutes, findings filed as issues. It finds what plans written in advance cannot.
 - **Release smoke**: install or deploy the candidate fresh on every target, run the core flows,
   check the version shown matches. One verdict for the release; it ships only on PASS.
+- **The listening loop** (`DESIGN.md` §14), before the first release and whenever it changes, on
+  every device and in-app browser users come from: send by voice and by text, cancel one, refuse the
+  microphone, exceed each limit; get into planted trouble. Then run the agents' reader: every
+  planted case comes out right, nothing personal beyond the rules does, and erased means gone.
 - **Escaped defects**: when the user or a stakeholder finds a bug after your PASS, find which step
   should have caught it and change the plan template or ask for a gate. Report it in the
   retrospective.

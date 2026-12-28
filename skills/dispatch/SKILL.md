@@ -54,6 +54,8 @@ Do not start delivery until each holds; most stalls later come from skipping one
    without the user's hands; what needed the user (sign-ins, OS prompts) was done once, together.
 5. Gates recorded: the test command, `Required-checks:` (a sibling's shared code too), the merge
    grant, `Gate-files:`, WIP limit; each role's guard seen denying one forbidden act.
+6. The product listens (`DESIGN.md` §14): voice and text feedback, trouble events, and the agents'
+   reader in the first release, or a running project's next. A user rule forbids it: ask once.
 
 ## Phase 1 — Delivery
 
@@ -65,9 +67,8 @@ Do not start delivery until each holds; most stalls later come from skipping one
    exists.
 3. **Brief and start.** Write the Brief (format below) with the WHY: the core need this serves.
    A field you cannot fill means the issue is not Ready. Start the worker with the start script;
-   it pre-registers folder trust and confirms the worker went busy from its hook file. A start that
-   is not confirmed is a failed start, not a worker. **Pilot first:** a project's first issue runs
-   alone through land and acceptance, and a flaw it shows in the Brief template goes to
+   an unconfirmed start is a failed start, not a worker. **Pilot first:** a project's first issue
+   runs alone through land and acceptance, and a flaw it shows in the Brief template goes to
    `/dispatch-evolve` before more workers start.
 4. **Watch.** Run `scripts/watch.sh` (beside this skill) in the project; it exits 0 with wakes: a
    Hand-back, an aide plan, verdict, Ask, or note from your own gh login, a handed-back PR whose
@@ -83,15 +84,18 @@ Do not start delivery until each holds; most stalls later come from skipping one
    the evidence (PRs are not held open for review rounds). The issue is **Done** when landed, the
    aide posted PASS (or NOT-RUN with a reason you accepted and reported), and user docs are current.
 7. **Report.** Each stage boundary (Format: Stage report), then `scripts/board.sh --stage-reported`.
+8. **Learn.** Once users have the product, `Heartbeat: feedback <minutes>` in the project's rules
+   wakes you when nobody read any for that long. Send a scout with the project's reader: it
+   reproduces findings, drafts issues, touches `beats/feedback` (state dir). You file and rank by
+   users stopped; once a fix is released, a scout sends the reply and erases the record.
 
 **Standing orders** are numbered one-constraint lines under `## Standing orders` in the project's
 rules, written at inception. Every Brief and every message that restarts a worker carries them
 verbatim; directives decay across restarts. An instruction you give a second time becomes one.
 
-**Unattended running** (the user away) needs the user's dated grant in the project's rules and is
-earned, not assumed, by four conditions: one issue ran end to end while the user watched, the
-aide drives the product without the user, every stage can stop the line, and each failure that
-repeated in earlier runs is now a check. Until then, run while the user watches.
+**Unattended running** (the user away) needs the user's dated grant in the project's rules and four
+conditions: one issue ran end to end while the user watched, the aide drives the product without the
+user, every stage can stop the line, and each failure that repeated is now a check.
 
 Classes of service: **expedite** (broken integration branch, severe acceptance failure, release
 blocker) stops new starts until cleared; anyone may raise it, and you must answer it first.
@@ -196,8 +200,7 @@ session, the user told where to talk. A rotation that loses anything is a defect
 
 ## Mechanics (scripts own these; see `DESIGN.md` §12 for contracts)
 
-In `scripts/` (usage in each header) `watch.sh`, `drain.sh`, `land.sh`, `teardown.sh`, `envlock.sh`,
-`role-guard.sh`, `start.sh` (limits: 75), `inbox.sh`, `turnend-guard.sh`, `autoarm.sh`, `board.sh`.
+All in `scripts/`, usage in each header; `start.sh` exits 75 at a limit.
 
 ## Never
 
@@ -206,12 +209,9 @@ In `scripts/` (usage in each header) `watch.sh`, `drain.sh`, `land.sh`, `teardow
 - Land a PR that loosens a gate (a raised budget, a skipped check, a weaker test) without the
   aide's evidence that it still guards, never your own; a disabled check needs a restore issue.
 - Tear down a worktree or branch with unlanded work.
-- Keep two asks open with the user, or ask what a grant or the aide can settle.
-- Type instructions into a worker's terminal instead of its inbox, or read its screen to decide
-  its state.
+- Type into a worker's terminal instead of its inbox, or judge its state from its screen.
 - Delegate through the agent tool's built-in subagents: they escape the watcher and the records.
 - Start workers beyond the WIP limit, or with a permission mode the user did not choose.
-- Steer a sibling project's team, or let a worker or the aide ask the user for anything.
 - End a turn with work in flight and nothing armed to wake you.
 
 ## After completion
