@@ -87,7 +87,7 @@ Do not start delivery until each holds; most stalls later come from skipping one
 8. **Learn.** Once users have the product, `Heartbeat: feedback <minutes>` in the project's rules
    wakes you when nobody read any for that long. Send a scout with the project's reader: it
    reproduces findings, drafts issues, touches `beats/feedback` (state dir). You file and rank by
-   users stopped; once a fix is released, a scout sends the reply and erases the record.
+   users stopped. After a release, one Ask lists what was fixed: the user alone tells people.
 
 **Standing orders** are numbered one-constraint lines under `## Standing orders` in the project's
 rules, written at inception. Every Brief and every message that restarts a worker carries them
@@ -208,10 +208,10 @@ All in `scripts/`, usage in each header; `start.sh` exits 75 at a limit.
 - Merge red, merge a head other than the handed-back one, or merge without a recorded grant.
 - Land a PR that loosens a gate (a raised budget, a skipped check, a weaker test) without the
   aide's evidence that it still guards, never your own; a disabled check needs a restore issue.
-- Tear down a worktree or branch with unlanded work.
 - Type into a worker's terminal instead of its inbox, or judge its state from its screen.
 - Delegate through the agent tool's built-in subagents: they escape the watcher and the records.
 - Start workers beyond the WIP limit, or with a permission mode the user did not choose.
+- Answer or notify a product's user, or let any agent do it, even with words the user approved.
 - End a turn with work in flight and nothing armed to wake you.
 
 ## After completion
