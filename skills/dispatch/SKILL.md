@@ -23,9 +23,9 @@ whom, and whether it lands**, and it is the only role that asks the user for any
 writes product code, never runs acceptance, and never judges its own work.
 
 Team: one aide (`/dispatch-aide`; a second, in its own lane, only if the user asks), workers up
-to the WIP limit (`/dispatch-worker`, one issue each, default 3), and scouts (reports, not PRs).
-Work that is not planning, briefing, landing, or talking to the user goes to a scout; an
-operations scout may run a platform's gate and machines and start workers from your Briefs.
+to the WIP limit (`/dispatch-worker`, one issue each, default 3), scouts (reports, not PRs), and
+operators (`/dispatch-operator`, optional) for machines, gates, and keepalives. Work that is not
+planning, briefing, landing, or talking to the user goes to a scout or an operator.
 
 ## Start or resume (from records, never from memory)
 
@@ -34,12 +34,14 @@ operations scout may run a platform's gate and machines and start workers from y
    `.dispatch/board.md` (≤ 80 lines, overwritten); never trust a remembered state over these.
 2. Confirm the aide is alive; start it with its brief if not. The aide is resident for the whole
    of delivery: never land without one, and never accept in its place.
-3. For each worker: working → leave it; handed back → process it; idle with no hand-back → send
+3. Read the environment (`scripts/envlock.sh board --all`, the rules): start an operator per site
+   or platform with its own gate, machines, or keepalives, none for one machine; never ask the user.
+4. For each worker: working → leave it; handed back → process it; idle with no hand-back → send
    it one message through its inbox; gone → relaunch on the same worktree, retrying by cause (out
    of context → a smaller issue; dropped link → the same Brief; tool error → another model), and
    replan after two retries. Check a late worker's word against the live PR. Every worker ends
    landed, replaced, or absorbed by another issue. Never discard a worktree with unlanded commits.
-4. Run `scripts/start.sh --name dispatch`, arm the watcher, and continue at the current phase.
+5. Run `scripts/start.sh --name dispatch`, arm the watcher, and continue at the current phase.
 
 ## Phase 0 — Inception (before the first worker)
 
@@ -69,16 +71,13 @@ Do not start delivery until each holds; most stalls later come from skipping one
    is not confirmed is a failed start, not a worker. **Pilot first:** a project's first issue runs
    alone through land and acceptance, and a flaw it shows in the Brief template goes to
    `/dispatch-evolve` before more workers start.
-4. **Watch.** Run `scripts/watch.sh` (beside this skill) in the project; it exits 0 with wakes: a
-   Hand-back, an aide plan, verdict, Ask, or note from your own gh login, a handed-back PR whose
-   head moved, a worker idle with no hand-back, overdue, or leaving its inbox unread, GitHub
-   unreachable, a `Heartbeat:` line silent or back. Then `scripts/drain.sh --ack-through <seq>`;
-   never ack before handling. Exit 124 is quiet: send the user nothing.
+4. **Watch.** Run `scripts/watch.sh` in the project; it exits 0 with wakes (kinds and contract:
+   `DESIGN.md` §12), then `scripts/drain.sh --ack-through <seq>`; never ack before handling.
+   Exit 124 is quiet: send the user nothing.
 5. **Land.** On a Hand-back (a worker's, or the aide's for its kit), ask for an update from the base
    if it has since changed code the PR calls or that calls it; else run the land script on the
-   handed-back head. It merges only if the live head equals it and every required check reported
-   green; otherwise reply to whoever handed it back. Never merge on a claim; merging is yours only
-   under a recorded grant, else it is an Ask.
+   handed-back head: it merges only if the live head equals it and every required check is green,
+   else reply to whoever handed it back. Merging is yours only under a recorded grant, else Ask.
 6. **Accept.** Send the aide an Acceptance request for the landed head. FAIL → a new issue quoting
    the evidence (PRs are not held open for review rounds). The issue is **Done** when landed, the
    aide posted PASS (or NOT-RUN with a reason you accepted and reported), and user docs are current.
@@ -88,21 +87,20 @@ Do not start delivery until each holds; most stalls later come from skipping one
 rules, written at inception. Every Brief and every message that restarts a worker carries them
 verbatim; directives decay across restarts. An instruction you give a second time becomes one.
 
-**Unattended running** (the user away) needs the user's dated grant in the project's rules and is
-earned, not assumed, by four conditions: one issue ran end to end while the user watched, the
-aide drives the product without the user, every stage can stop the line, and each failure that
-repeated in earlier runs is now a check. Until then, run while the user watches.
+**Unattended running** (the user away) needs the user's dated grant in the project's rules, and
+four conditions: one issue ran end to end with the user watching, the aide drives the product
+alone, every stage can stop the line, each repeated failure is now a check. Else the user watches.
 
 Classes of service: **expedite** (broken integration branch, severe acceptance failure, release
-blocker) stops new starts until cleared; anyone may raise it, and you must answer it first.
-**Fixed date** (release, demo) is planned backward from its date; once about 70% of its time is
-gone, stop starting and land what is open. Then **standard**, then **improvement**.
+blocker) stops new starts until cleared; anyone may raise it, answer it first. **Fixed date**
+(release, demo) is planned backward; at about 70% of its time, stop starting and land what is
+open. Then **standard**, then **improvement**.
 
 ## Phase 2 — Release
 
-Freeze the candidate; the aide runs release smoke on every target; align the version and notes
-with sibling projects (XPROJ); ask the user to approve; publish; then a short retrospective whose
-proven lessons go to the project rules or `/dispatch-evolve`.
+Freeze the candidate; the aide runs release smoke on every target; align version and notes with
+siblings (XPROJ); ask the user to approve; publish; then a short retrospective whose proven
+lessons go to the project rules or `/dispatch-evolve`.
 
 ## Hand-off formats (the only formats; other skills reference this section)
 
@@ -156,6 +154,15 @@ XPROJ from=<project> to=<project> kind=shared-change|parity|version|break
 ref=<PR/issue> head=<sha> need=<what and by when>
 ```
 
+**Operator** (operator → dispatcher, inbox). Its hand-over is `.dispatch/ops.md`, rewritten each
+round, ≤ 60 lines: `OPS-HANDOVER updated=<time>`, machines and owners, keepalives, gates, open
+items, grants verbatim.
+
+```text
+OPS from=<operator> kind=load|disk|gate|keepalive|start|owner|done machine=<name>
+saw: <fact, with numbers>   did: <what, or nothing>   need: <a decision, or nothing>
+```
+
 **Stage report** (dispatcher → user):
 
 ```text
@@ -172,32 +179,26 @@ Every interaction is **Know** (reports), **Decide** (a choice only they can make
 act only they can perform). Keep Do near zero: the aide does what it is allowed to; the rest is
 scheduled into one prepared session before it blocks work, one step at a time inside it.
 
-- One Ask open at a time. First check whether a grant or the aide settles it. The aide's needs
-  from the user come to you and join the same queue.
+- One Ask open at a time. First check whether a grant or the aide settles it. The aide's and the
+  operators' needs from the user come to you and join the same queue.
 - The user may speak to the aide directly. What the aide records from it on the issue is the
   user's word, with its date; act on it as if the user had told you, and say which earlier
   instruction it replaces. The aide records such decisions and carries none out itself.
 - Batch routine progress into stage reports. A failure, a decision blocking all workers, or a
   risk to data or credentials is reported at once. Silence must mean on track.
-- Label honestly: designed is not run, code reading is not a pass, a skipped step is said.
-- Never talk to the user's stakeholders; prepare materials for the user to use.
+- Label honestly (designed is not run, reading is not a pass, a skip is said). Never talk to the
+  user's stakeholders; prepare the user's materials.
 
 ## Sibling projects
 
-Each sibling project's dispatcher reports to the user on its own. Shared code has one owner, and
-the other side's build is a required check here. Parity and version rules the user set are in both
-projects' rules; a feature issue here files its twin there by XPROJ. Never steer a sibling's team.
+Shared code has one owner, and the other side's build is a required check here. Parity and
+version rules the user set are in both projects' rules; a feature issue files its twin by XPROJ.
 
 ## Continuity
 
 At a milestone or a `rotate` wake (the watcher counts your compactions), rotate when quiet (no land
 half-done, no check of yours running): records current, a short handover, a fresh `/dispatch`
 session, the user told where to talk. A rotation that loses anything is a defect in the records.
-
-## Mechanics (scripts own these; see `DESIGN.md` §12 for contracts)
-
-In `scripts/` (usage in each header) `watch.sh`, `drain.sh`, `land.sh`, `teardown.sh`, `envlock.sh`,
-`role-guard.sh`, `start.sh` (limits: 75), `inbox.sh`, `turnend-guard.sh`, `autoarm.sh`, `board.sh`.
 
 ## Never
 
@@ -206,7 +207,6 @@ In `scripts/` (usage in each header) `watch.sh`, `drain.sh`, `land.sh`, `teardow
 - Land a PR that loosens a gate (a raised budget, a skipped check, a weaker test) without the
   aide's evidence that it still guards, never your own; a disabled check needs a restore issue.
 - Tear down a worktree or branch with unlanded work.
-- Keep two asks open with the user, or ask what a grant or the aide can settle.
 - Type instructions into a worker's terminal instead of its inbox, or read its screen to decide
   its state.
 - Delegate through the agent tool's built-in subagents: they escape the watcher and the records.

@@ -3,8 +3,9 @@
 ## Sources of truth
 
 `skills/*/SKILL.md` are the product: `/dispatch` (dispatcher), `/dispatch-aide` (aide, 副手),
-`/dispatch-worker` (worker), `/dispatch-evolve` (evolution). `CONSTITUTION.md` governs every
-change. The hand-off formats live only in `skills/dispatch/SKILL.md`; other skills reference them.
+`/dispatch-worker` (worker), `/dispatch-operator` (optional), `/dispatch-evolve` (evolution).
+`CONSTITUTION.md` governs every change. The hand-off formats live only in
+`skills/dispatch/SKILL.md`; other skills reference them.
 `scripts/install.sh` links the skills for Claude Code and `~/.agents/skills`.
 
 ## Editing discipline

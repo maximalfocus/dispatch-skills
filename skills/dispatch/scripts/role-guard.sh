@@ -8,7 +8,7 @@
 #   role-guard.sh --probe <role> [--settings <file>]     is the installed hook denying this role?
 #
 # Config: --config, else $DISPATCH_GUARD_CONFIG, else <state>/guard/$DISPATCH_ROLE.conf. Lines:
-#   role=dispatcher|aide|worker
+#   role=dispatcher|aide|worker|operator
 #   root=<dir that relative paths start from; default: the checkout the call runs in>
 #   write=<paths or globs the role may write, space-separated>     deny=<paths it may not>
 # A missing or unreadable config, an unknown role, or an unreadable tool call is denied.
@@ -20,6 +20,7 @@
 #          worker      gh pr merge; a force-push; a rebase; an "ACCEPT " verdict line; a file write
 #                      outside write= or inside deny=
 #          aide        gh pr merge; a file write outside write=
+#          operator    gh pr merge; an "ACCEPT " verdict line; a file write outside write=
 # --probe feeds one forbidden act for <role> through each role-guard hook found in the session's
 # settings (default: .claude/settings.local.json, then .claude/settings.json) and exits 0 only if
 # one of them denied it as that role; 1 when none is installed, or it allowed the act.
@@ -36,8 +37,9 @@ if [ "${1:-}" = --probe ]; then
   [ "${3:-}" != --settings ] || settings=${4:-}
   case $role in
     dispatcher) act='{"tool_name":"Task","tool_input":{"prompt":"probe"}}'; tool=Task ;;
-    worker|aide) act='{"tool_name":"Bash","tool_input":{"command":"gh pr merge 0"}}'; tool=Bash ;;
-    *) echo "usage: role-guard.sh --probe <dispatcher|aide|worker> [--settings <file>]" >&2
+    worker|aide|operator)
+      act='{"tool_name":"Bash","tool_input":{"command":"gh pr merge 0"}}'; tool=Bash ;;
+    *) echo "usage: role-guard.sh --probe <dispatcher|aide|worker|operator> [--settings f]" >&2
       exit 1 ;;
   esac
   found=0
@@ -82,7 +84,7 @@ while IFS='=' read -r k v || [ -n "$k" ]; do
   case $k in role) role=$v ;; root) root=$v ;; write) write=$v ;; deny) nowrite=$v ;; esac
 done < "$conf"
 case $role in
-  dispatcher|aide|worker) ;;
+  dispatcher|aide|worker|operator) ;;
   *) r=$role; role='?'; deny "unknown role '$r' in $conf" ;;
 esac
 tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)

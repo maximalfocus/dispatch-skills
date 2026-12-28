@@ -51,8 +51,9 @@ A step with one correct output — scaffolding, structural/format validation, co
 ## Article 6 — Size gate
 
 Caps: `skills/dispatch/SKILL.md` ≤ **220** lines; `skills/dispatch-aide/SKILL.md` ≤ **200**;
-`skills/dispatch-worker/SKILL.md` ≤ **100**; `skills/dispatch-evolve/SKILL.md` ≤ **100**. Every
-line in `skills/`, `CLAUDE.md`, and Articles 6–10 of this file is at most **100** characters.
+`skills/dispatch-worker/SKILL.md` ≤ **100**; `skills/dispatch-evolve/SKILL.md` ≤ **100**;
+`skills/dispatch-operator/SKILL.md` ≤ **100**. Every line in `skills/`, `CLAUDE.md`, and
+Articles 6–10 of this file is at most **100** characters.
 Over cap or over width → compress in the same change; rewrapping to longer lines is not
 compression. Scripts have a budget too: at most **16** files under `scripts/` and
 `skills/*/scripts/` and **2,500** lines in total, `test-*` excluded; a new script must fit or
@@ -64,7 +65,8 @@ another must shrink. The gate is
 Every `skills/*/SKILL.md` MUST have YAML front matter (`name`, `description`), a
 `## First: read the constitution` orientation, a `## Never` list naming what the role must not do,
 and an after-completion note routing durable lessons to `/dispatch-evolve`. `dispatch`,
-`dispatch-aide`, and `dispatch-worker` MUST each state the role's inputs, outputs, and the exact
+`dispatch-aide`, `dispatch-worker`, and `dispatch-operator` MUST each state the role's inputs,
+outputs, and the exact
 hand-off format it produces or consumes; the formats live once, in `skills/dispatch/SKILL.md`, and
 the others reference them. Cross-references resolve to real paths. `scripts/validate.sh` checks
 the structural part; the semantic part is judgment.
@@ -100,14 +102,17 @@ The methodology is one model, and every change must keep it whole:
 1. **One project, one dispatcher, one aide.** Both are required and resident for the whole of
    delivery, each restarted from records when its session ends: without the aide, the dispatcher
    would accept what it landed. Automated suites are the aide's tools, never a substitute for it.
+   An operator (`dispatch-operator`) is optional: the dispatcher starts one per site or platform
+   from the environment it reads, without asking, and a one-machine team has none. It owns
+   machines, keepalives, and gates, and reports to the dispatcher only.
    A second aide is added only when the user asks; each aide then has its own lane (named work,
    its own test data and names, no shared environment write at once), and the rules bind both.
    Sibling projects have sibling teams, each reporting to the user; they coordinate through shared
    checks and a structured cross-project message, never by one dispatcher steering another's
    workers.
 2. **Separation of making and judging.** Workers make; the gate (machine checks) and the aide
-   (independent acceptance on a real environment) judge. The dispatcher and the aide never write
-   product code; nobody accepts or merges their own work.
+   (independent acceptance on a real environment) judge. The dispatcher, the aide, and an
+   operator never write product code; nobody accepts or merges their own work.
 3. **Scripts own the mechanics, agents own the judgment** (Article 5 applied to running a team):
    watching, wake-ups, start-up checks, capacity, environment locks, head-pinned merges, and state
    records are scripts; what to build next, what a finding means, and what to ask the user are
@@ -116,7 +121,7 @@ The methodology is one model, and every change must keep it whole:
    command ready; routine progress is batched; silence never hides a failure, decision, or risk.
    The user may speak to the dispatcher or the aide; only the dispatcher asks the user for
    anything, so every decision or action the team needs from the user waits in one queue. Workers
-   still reach the user only through the dispatcher.
+   and operators still reach the user only through the dispatcher.
 5. **Facts, not screens.** State comes from structured signals (hook-written files, exit codes,
    PR and issue state); no script parses a terminal screen or prose to decide what an agent did.
 6. **Domain-neutral.** The skills and scripts carry no business-domain or vendor-system knowledge

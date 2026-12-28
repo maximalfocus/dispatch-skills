@@ -116,6 +116,14 @@ write_call "$repo/evidence/run1.png"; allowed "aide evidence"
 write_call "$repo/.claude/skills/verify-app/SKILL.md"; allowed "aide kit"
 write_call "$repo/src/app.py"; denied "aide writing product code"
 
+# 3b. Operator: no merge, no verdict, writes only its own record, never product code.
+conf operator "write=.dispatch/ops.md"
+bash_call 'gh pr merge 5'; denied "operator merging"
+bash_call 'gh issue comment 9 --body "ACCEPT issue=#9 head=abc verdict=PASS evidence=x"'
+denied "operator posting a verdict"; says "verdicts are the aide's"
+write_call "$repo/.dispatch/ops.md"; allowed "operator's own record"
+write_call "$repo/src/app.py"; denied "operator writing product code"
+
 # 4. Fail closed: no config, an unreadable one, an unknown role, an unreadable call.
 conf worker "write=src/"
 call='{"tool_name":"Read","tool_input":{"file_path":"x"}}'
