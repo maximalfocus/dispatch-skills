@@ -14,6 +14,7 @@ cap skills/dispatch/SKILL.md 220
 cap skills/dispatch-aide/SKILL.md 200
 cap skills/dispatch-worker/SKILL.md 100
 cap skills/dispatch-evolve/SKILL.md 100
+cap skills/dispatch-operator/SKILL.md 100
 scripts=$(find scripts skills/*/scripts -maxdepth 1 -type f ! -name 'test-*' 2>/dev/null | sort)
 nscripts=$(printf '%s\n' "$scripts" | grep -c .)
 [ "$nscripts" -le 16 ] || { echo "OVER: scripts dirs have $nscripts files (> 16)"; fail=1; }
