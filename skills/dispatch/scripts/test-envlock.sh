@@ -105,5 +105,21 @@ check "racing holders never both win" \
 check "the losers all got 75" '[ "$(grep -c "^75\$" "$tmp/race")" -eq "$want" ]'
 check "nobody got anything but 0 or 75" '! grep -qvE "^(0|75)\$" "$tmp/race"'
 
+# 12. The default holder is never a terminal multiplexer: a job started straight under one (the
+# server that is every pane's parent) is named by its own pid, so its death frees the lock.
+ln -s /bin/bash "$tmp/herdr"
+cat > "$tmp/job.sh" <<'JOB'
+#!/bin/bash
+echo "me=$$ mux=$PPID"
+"$HERE/envlock.sh" acquire mux-env --role t >/dev/null 2>&1
+echo "lock=$(cat "$REPO/.dispatch/state/envlocks/mux-env" 2>/dev/null)"
+JOB
+out=$(cd "$repo" && HERE="$here" REPO="$repo" "$tmp/herdr" -c "bash $tmp/job.sh; true" 2>&1); rc=$?
+me=$(printf '%s' "$out" | sed -n 's/^me=\([0-9]*\) .*/\1/p')
+mux=$(printf '%s' "$out" | sed -n 's/.* mux=\([0-9]*\)$/\1/p')
+check "under a multiplexer the holder is the job's own pid" \
+  '[ -n "$me" ] && [ "$me" != "$mux" ] && printf "%s" "$out" | grep -q "^lock=$me t "'
+check "and never the multiplexer's pid" '! printf "%s" "$out" | grep -q "^lock=$mux "'
+
 echo "test-envlock: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
