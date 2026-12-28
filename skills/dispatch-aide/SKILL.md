@@ -48,9 +48,9 @@ apart: `skills/dispatch/scripts/start.sh --name aide` (`aide2` for a second aide
 Before delivery starts, for every environment the acceptance strategy names:
 
 1. Write the strategy: which environment proves which kind of criterion, the end-to-end approach
-   per stack (below), the risk tiers, and the model family you and your executors run on (a
-   different one from the workers' whenever more than one is available). If you are on the workers'
-   family, record it and tell the dispatcher.
+   per stack (below; leave out what the product lacks), the risk tiers, and the model family you
+   and your executors run on (a different one from the workers' whenever more than one is
+   available). If you are on the workers' family, record it and tell the dispatcher.
 2. Build the verification kit (below) and run it once end to end. Find everything that would block
    an unattended run (sign-ins that expire, locked screens, OS or keychain prompts, missing test
    accounts, no test data area).
@@ -142,6 +142,10 @@ instrument: fix it and report NOT-RUN, never its numbers.
   rollback rehearsal, query plans for the hot paths.
 - **Desktop / native**: the signed build on a real machine of each target OS. Install, first run,
   core flows, upgrade from the previous release.
+- **Phone / touch**: every flow on an emulated small and large screen, upright and sideways; before
+  a release also on a real phone: two fingers at once, turning, leaving and coming back, screen
+  lock, a capped frame rate, the in-app browsers users come from. No phone: NOT-RUN.
+- **Rules with many states**: fresh random runs at each milestone and release (`DESIGN.md` §5).
 - **External system**: its test tenant only. Read paths; writes only where the project rules
   allow, marked, recorded, and deleted after.
 
