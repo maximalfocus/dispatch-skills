@@ -85,6 +85,8 @@ opened() {  # how many terminals were opened
 # 1. A good Brief starts a confirmed worker in its own worktree.
 reset; brief 12; start --brief "$b"
 check "a worker starts" '[ "$rc" -eq 0 ] && says "^started w12 issue=#12 agent=claude tmux=%1"'
+check "starting a worker records the project as active on the machine (slot join)" \
+  '[ -f "$HOME/.local/state/dispatch/seen/project" ]'
 check "its tmux session carries its name" \
   'grep -q "^new-session .* -s project-12 " "$fake/term.calls" && says "name=project-12\$"'
 check "its worktree is on issue-12 from the remote base" \
