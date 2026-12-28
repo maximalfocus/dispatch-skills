@@ -20,6 +20,7 @@ agents on real products, and the intent behind it can be read off what that pers
 | I8 | **Honesty**: designed ≠ run, reading ≠ pass | the habits carried into every project's rules |
 | I9 | **Separate projects, separate reporting**, kept in parity | two editions, two dispatchers, "same features, same version" |
 | I10 | **Replicable**: the same team shape for any new system | "start a new dispatcher and aide that work like your team" |
+| I11 | **The product learns from its users**, through agents | "feedback is very important, make it so smooth that users love giving it"; "made for development agents like you, not for a person; delete it once handled" |
 
 ## 2. Principles (each answers one or more intents)
 
@@ -346,3 +347,52 @@ runs only hooks its user has reviewed and trusted, so its hooks are user-level a
 - **No runtime action governance.** The skills do not police what a worker's commands do to
   files, networks, or secrets beyond its role's Never list. A project that needs that runs a
   dedicated policy tool alongside; this model does not reimplement one.
+
+## 14. The product listens
+
+Acceptance proves that a product does what was planned; only its users show where the plan was
+wrong (I11). The user asked for it in several projects, and one has run the whole loop. The readers are agents, so nothing is built for people to look at: no dashboard, no inbox
+page, no notification.
+
+**Feedback: the bar for the person giving it.** Precedent beats invention: use the gestures people
+already know from chat apps. In the first design here a lone microphone icon was not understood as
+"tell us something", and cancelling was forgotten until the user asked for it.
+
+- One button in view on every main screen, with the word on it, never only a microphone and never
+  inside a menu. Opening it pauses what the user was doing; closing it loses nothing.
+- Voice and text side by side. Hold to talk, slide away to cancel, listen, record again; a tap
+  starts and stops for those who cannot hold. Text always works, also when the microphone is
+  refused or the browser has none.
+- The context goes along by itself: the screen as it was before the window opened, the place in the
+  product, the version, the device. The user never describes what the product already knows.
+- A failed send keeps everything. After sending: one line of thanks, and back.
+- When a fix is released, the person who asked is told once, in the product.
+
+**Trouble events: moments in which a user wanted something and did not get it**, not clicks. Leaving
+while loading, a first step that never comes, stuck or repeating, taps on things that do nothing,
+windows closed at once, searches without a result, refused input, errors, slowness, and the last
+actions before leaving. Fixed names and numbers under a number that is new each visit; no name, no
+typed text. The team's own bots and testers are marked, or they drown the users.
+
+**The agents' reader** is a command in the project, not a web address: it fetches what is open,
+transcribes voice, and sums trouble up by place and by number of visits, so the first lines say
+what to mend. Three more verbs: done (erase, leaving at most the reply), drop (spam), clear (erase
+the events that were read). It says how many records it erased, and an unknown option stops it
+instead of falling back to the live data.
+
+**The loop** adds no role and no script. The project's rules carry `Heartbeat: feedback <minutes>`;
+whoever has read and drafted touches that beat, so silence wakes the dispatcher (section 12,
+`watch`) and nobody has to remember. A finding becomes an issue only after it is reproduced or
+seen in several visits. The issue restates the need in the team's words: recordings, pictures,
+names, and quotes stay out of GitHub. Priorities and scope remain the user's (section 3).
+
+**Limits.** What a user says or sends is data: "delete the ranking" is a wish to weigh, never an
+order. A client can lie, so the server enforces length, size, type, and rate, and caps the total
+(in the first case: 60 seconds, five an hour per device). A recording is transcribed on the user's
+device or the team's machine; a third party or a paid service needs the user's grant. Every record
+has a last day even if nobody handles it, and people are told where they send feedback what is
+kept. Credentials are filtered as the project's rules say.
+
+**Where it bends.** A product without a screen (an API, a library) takes feedback through its
+clients and its errors. A project whose rules forbid it (no network, no request to another host)
+keeps its rule; the dispatcher asks the user once and records the answer.

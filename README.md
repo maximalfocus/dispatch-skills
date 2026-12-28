@@ -11,7 +11,7 @@ One project gets one **dispatcher**, one **aide**, and a few **workers**:
 | **Aide** (`/dispatch-aide`, 副手) | independent end-to-end acceptance on a real environment; the acceptance plan before work starts; test environments and test data; required and resident for all of delivery | writes product code, judges its own work, merges, asks the user anything |
 | **Worker** (`/dispatch-worker`) | one issue, one worktree, one PR, the gate green | merges its own PR, talks to the user |
 
-The model rests on seven rules (see `CONSTITUTION.md`, Article 10):
+The model rests on eight rules (see `CONSTITUTION.md`, Article 10):
 
 1. **One project, one dispatcher, one aide.** Both are required and resident for the whole of
    delivery; automated suites are the aide's tools, not a replacement for it. A second aide,
@@ -32,6 +32,8 @@ The model rests on seven rules (see `CONSTITUTION.md`, Article 10):
    knowledge; that lives in each project's rules, and the model only gives it a place.
 7. **Records, not recollection.** A team survives restarts and context compaction from GitHub
    state and a short board, not from a growing log.
+8. **The product listens, and agents act on it.** Users give feedback by voice or text; the product
+   records where they get into trouble; agents read both, file issues, and erase what is handled.
 
 ## Flow
 
@@ -56,10 +58,10 @@ Then start a session in your project and say `/dispatch`.
 
 ## Design
 
-`DESIGN.md` derives the model from its intent: ten intents, nine principles, the decision-rights
+`DESIGN.md` derives the model from its intent: eleven intents, nine principles, the decision-rights
 matrix, the lifecycle (inception, delivery, release), the quality strategy, the user-attention
 model (Know / Decide / Do), flow metrics, continuity, sibling projects, what firstmate taught and
-what it cost, and the contract for every mechanism script.
+what it cost, the contract for every mechanism script, and how a product listens to its users.
 
 ## Status
 
