@@ -7,7 +7,8 @@
 #   envlock.sh status [<env>]
 #
 # The holder is a process: by default the session that called us (the nearest ancestor that is not
-# a shell), or --pid. The lock file envlocks/<env> is one line: "<pid> <role> <issue> <since>".
+# a shell, and never a terminal multiplexer or login: then the calling job's own pid), or --pid.
+# The lock file envlocks/<env> is one line: "<pid> <role> <issue> <since>".
 #   acquire  0 taken, or already ours · 75 held by another live process (its line is printed)
 #   release  0 released, or not held · 75 held by another live process
 #   status   0 free or stale · 75 held; with no <env>, one line per lock and exit 0
@@ -62,11 +63,17 @@ usage() {
 }
 
 alive() { kill -0 "$1" 2>/dev/null || ps -p "$1" >/dev/null 2>&1; }  # gone only if both say so
-caller() {  # the session that called us: the nearest ancestor that is not a shell
-  local p=$PPID comm next i=0
+caller() {  # the session that called us: the nearest ancestor that is not a shell; never a
+  # terminal multiplexer, login, or the like (every pane's parent): the job's own pid instead
+  local first=$PPID p=$PPID comm next i=0
   while [ "$i" -lt 10 ]; do
-    comm=$(ps -o comm= -p "$p" 2>/dev/null | sed 's/ *$//'); comm=${comm##*/}
-    case ${comm#-} in sh|bash|zsh|dash|ksh|fish) ;; *) break ;; esac
+    comm=$(ps -o comm= -p "$p" 2>/dev/null | sed 's/ *$//' | tr 'A-Z' 'a-z'); comm=${comm##*/}
+    case ${comm#-} in
+      sh|bash|zsh|dash|ksh|fish) ;;
+      herdr*|tmux*|screen*|zellij*|sshd*|login|launchd|terminal|iterm*|ghostty|kitty|alacritty|wez*)
+        p=$first; break ;;
+      *) break ;;
+    esac
     next=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
     case $next in ''|0|1|*[!0-9]*) break ;; esac
     p=$next; i=$((i + 1))
