@@ -32,6 +32,8 @@ to the aide), run the GATE, open the PR linked to the issue.
 2. Implement the smallest change that meets the acceptance criteria and keeps the project's
    established patterns. Use the Brief's WHY for local decisions. An improvement the design did
    not foresee is allowed only under a grant the Brief quotes; name it in the Hand-back.
+   Rules that steps can reach in any order (a game, pricing, sync) stay apart from the screen and
+   get seeded random runs besides examples (`DESIGN.md` §5).
 3. Run the GATE command. The exit code decides; never a log tail.
 4. Push, open or update the PR, and post the Hand-back with the exact head SHA. Then stop.
 5. Blocked or needing a decision: post the Hand-back with `status=blocked|needs-decision` and the

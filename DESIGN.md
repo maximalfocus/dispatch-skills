@@ -164,9 +164,28 @@ whose proven lessons go to the project rules or `/dispatch-evolve`.
 | Unit and integration tests | worker | in the PR | the merge (gate) |
 | Required CI checks, incl. sibling shared-code builds | machine | on every PR | the merge |
 | Acceptance against the plan | aide | after land, per issue | Done; files new issues |
+| Random runs with fresh seeds, where the product has rules with many states | aide | per milestone and release | the release; files issues |
 | Exploratory session (charter-based) | aide | once per milestone | nothing; files issues |
 | Release smoke on every target | aide | per release | the release |
 | Escaped-defect review | dispatcher + aide | when the user or stakeholder finds a bug | changes the plan template |
+
+**The product decides which tests it needs**, in the acceptance strategy, not the team's taste. Two
+kinds are easily missed and are wasted elsewhere:
+
+- **Seeded random runs, for rules that steps can reach in any order**: a game's moves, pricing,
+  permissions, a parser, a sync. Having a screen has nothing to do with it: the rules must run
+  without one. Thousands of runs take random valid steps and check only what must never be true
+  (stuck, out of bounds, lost, counted twice). Each prints its seed; a failing seed is kept and
+  replayed first from then on. In one game 10,000 simulated players take five seconds, and the
+  third batch of fresh seeds found a fault the fixed ones had never reached; the team of a second
+  game checks its solver against brute force over 150 seeds. The merge gate runs the kept and a
+  fixed set of seeds only: a fresh seed that fails there would block a PR that did not cause it.
+  Fresh seeds run at milestones and releases: a failure becomes an issue, and at a release it holds
+  the release. A page of content, a thin client, or a form over a table does not need this.
+- **A real phone, for a product used on phones.** In the same game one session on a real phone
+  found five faults after every emulated check had passed, among them a picture that never
+  sharpened at 30 frames a second and a screen going dark. Emulation proves layout and flow; it
+  proves nothing about heat, sleep, refresh rate, or an app's own browser.
 
 **The verification kit** is what makes acceptance repeatable instead of heroic. Phase 0 ends with
 a project-local skill the aide owns that launches the product to a usable state, checks the
