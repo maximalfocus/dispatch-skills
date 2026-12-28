@@ -184,6 +184,12 @@ check "protection floor on memory (under 8% free)" '[ "$rc" -eq 75 ] && says "us
 DISPATCH_MEMFREE=12 slot slot acquire --project a --pid "$q5"
 check "under 15% memory: min" '[ "$rc" -eq 0 ] && says "used=1/1"'
 slot slot release --pid "$q5"
+printf 'boxa slots=3 min=2 memfloor=15\n' > "$tmp/machines"
+DISPATCH_MEMFREE=14 slot slot acquire --project a --pid "$q5"
+check "memfloor=15: under 15% memory no slot at all" '[ "$rc" -eq 75 ] && says "used=0/0"'
+DISPATCH_MEMFREE=16 slot slot acquire --project a --pid "$q5"
+check "memfloor=15: 16% memory still gives min=2" '[ "$rc" -eq 0 ] && says "used=1/2"'
+slot slot release --pid "$q5"
 printf 'boxa slots=3 reserve=5\n' > "$tmp/machines"
 slot slot acquire --project a --pid "$q5"
 check "reserve=5 of 10 cores: load 7 is 1.4 per usable core, so 2 slots" \
