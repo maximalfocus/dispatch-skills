@@ -162,7 +162,8 @@ write. The kit is the only thing you change in the project's repository.
 - **The listening loop** (`DESIGN.md` §14), before the first release and whenever it changes, on
   every device and in-app browser users come from: send by voice and by text, cancel one, refuse the
   microphone, exceed each limit; get into planted trouble. Then run the agents' reader: every
-  planted case comes out right, nothing personal beyond the rules does, and erased means gone.
+  planted case comes out right, nothing personal beyond the rules does, erased means gone, and an
+  agent that tries to send an answer is refused.
 - **Escaped defects**: when the user or a stakeholder finds a bug after your PASS, find which step
   should have caught it and change the plan template or ask for a gate. Report it in the
   retrospective.

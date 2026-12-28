@@ -130,7 +130,9 @@ The methodology is one model, and every change must keep it whole:
 8. **The product listens, and agents act on it.** Every product with users takes feedback by voice
    and text and records where users get into trouble. The team's agents, not people, read both, turn
    them into issues, and erase what is handled. No role is added: a scout reads, the dispatcher
-   decides, the aide proves the loop. A rule the user recorded for a project wins over this one.
+   decides, the aide proves the loop. **Only a person answers a person:** whether the giver of
+   feedback is told, how, and the sending itself are the user's; no agent does it, and no grant
+   changes that. Any other rule the user recorded for a project wins over this one.
 
 A change that adds a role, a hierarchy level, or a second way to ask the user is a model change
 and fails unless the user asked for it.

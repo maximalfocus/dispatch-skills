@@ -34,6 +34,7 @@ The model rests on eight rules (see `CONSTITUTION.md`, Article 10):
    state and a short board, not from a growing log.
 8. **The product listens, and agents act on it.** Users give feedback by voice or text; the product
    records where they get into trouble; agents read both, file issues, and erase what is handled.
+   Whether and how to answer the person is decided and done by a person, never by an agent.
 
 ## Flow
 
