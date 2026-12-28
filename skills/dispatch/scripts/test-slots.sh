@@ -201,4 +201,29 @@ check "the board shows nominal and memory" \
   'grep -q "slots=1/3 nominal=3 mem_free=30%" "$tmp/state/board.txt"'
 slot slot release --pid "$q5"
 
+# 12. A job started inside a holder's job is covered by its slot (no wait on its own parent).
+rm -f "$tmp/machines"; rm -rf "$tmp/state"; printf 'boxa slots=1 min=1 max=1\n' > "$tmp/machines"
+cat > "$tmp/child.sh" <<'CHILD'
+#!/bin/bash
+"$HERE/envlock.sh" slot acquire --project a --pid $$; echo "child-acquire rc=$?"
+"$HERE/envlock.sh" slot release --pid $$ >/dev/null; echo "child-release rc=$?"
+CHILD
+cat > "$tmp/parent.sh" <<'PARENT'
+#!/bin/bash
+"$HERE/envlock.sh" slot acquire --project a --pid $$ >/dev/null; echo "parent-acquire rc=$?"
+bash "$CHILD"
+echo "holders-after-child=$(ls "$DISPATCH_MACHINE_STATE/holders" | wc -l | tr -d ' ')"; true
+PARENT
+out=$(HERE="$here" CHILD="$tmp/child.sh" bash "$tmp/parent.sh" 2>&1)
+check "the parent takes the only slot" 'printf "%s" "$out" | grep -q "parent-acquire rc=0"'
+check "the child under it passes and says why" \
+  'says "already held by ancestor host=boxa" && says "child-acquire rc=0"'
+check "the child's release does not take the parent's slot away" \
+  'says "child-release rc=0" && says "holders-after-child=1"'
+spawn; o0=$p; spawn; o1=$p
+rm -rf "$tmp/state"; slot slot acquire --project a --pid "$o0"
+slot slot acquire --project a --pid "$o1"
+check "an unrelated process still waits when the only slot is taken" '[ "$rc" -eq 75 ]'
+slot slot release --pid "$o0"
+
 echo "slots: $pass passed, $fail failed"; [ "$fail" -eq 0 ]

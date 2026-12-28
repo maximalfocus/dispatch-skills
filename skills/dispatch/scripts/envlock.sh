@@ -45,6 +45,7 @@
 # The environment lock above takes a slot too, for its holder, when the host's config has a
 # slots= line (none: only the project is recorded as seen); release gives it back.
 # Nothing a holder already has is taken back. A slot whose holder pid is gone is reclaimed.
+# A job started inside a holder's job (an ancestor holds a slot) is covered by it: no second slot.
 #   slot acquire  0 taken, or already ours · 75 no slot, or over its share (holders printed)
 #   slot release  0 released, or not held
 #   slot status   0 a slot is free · 75 all taken; one line per holder and per waiting project
@@ -120,6 +121,15 @@ m_sweep() {  # forget dead holders and asks, asks over 10 minutes old, and proje
     [ -f "$f" ] || continue
     v=$(cat "$f" 2>/dev/null); case $v in ''|*[!0-9]*) rm -f "$f"; continue ;; esac
     [ $((now - v)) -le $((hrs * 3600)) ] || rm -f "$f"
+  done
+}
+m_ancestor() {  # pid: its nearest ancestor that holds a slot (a job inside a job needs no 2nd)
+  local p=$1 i=0
+  while [ "$i" -lt 12 ]; do
+    p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+    case $p in ''|0|1|*[!0-9]*) return 0 ;; esac
+    [ -f "$d/holders/$p" ] && { echo "$p"; return 0; }
+    i=$((i + 1))
   done
 }
 m_list() {  # print holder and want lines
@@ -236,6 +246,10 @@ m_main() {  # slot acquire|release|status, or board — never needs a git checko
   [ -n "$proj" ] || proj=$(m_project) || exit 1
   date +%s > "$d/seen/$proj"
   if [ -f "$d/holders/$me" ]; then m_board; echo "already held host=$(m_host) pid=$me"; return 0; fi
+  anc=$(m_ancestor "$me")  # a job started inside a holder's job is covered by that slot
+  if [ -n "$anc" ]; then
+    m_board; echo "already held by ancestor host=$(m_host) pid=$anc"; return 0
+  fi
   # fair share: a project's weight among the projects that hold a slot or asked lately
   act=$( { echo "$proj"; for f in "$d"/holders/* "$d"/wants/*; do
     [ -f "$f" ] && awk '{print $1}' "$f"; done; ls "$d/seen"; } | sort -u)
