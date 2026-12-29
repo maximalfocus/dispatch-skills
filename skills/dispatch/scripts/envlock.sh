@@ -28,7 +28,7 @@
 # ~/.local/state/dispatch). Config, also outside any repo: $DISPATCH_MACHINES (default
 # ~/.config/dispatch/machines), one line per host (hostname -s, lower case; "*" = any other host):
 #   <host> slots=<n> [min=<n>] [max=<n>] [reserve=<cores>] [share.<project>=<weight> ...]
-#          [share.*=<weight>] [ssh=<target>]
+#          [share.*=<weight>] [memfloor=<percent>] [ssh=<target>]
 # No line for a host: 2 slots, equal shares. A project's share is its weight among the active
 # projects: it may hold floor(slots * weight / total) slots (at least 1) while another project is
 # waiting; free slots nobody waits for are used. A project is active while it holds a slot, asked
@@ -38,7 +38,8 @@
 # Slots follow the load by themselves: slots= is the nominal count; each call looks at the 1-minute
 # load per usable core (cores minus reserve=, default 1 on hosts of 4+ cores, so the dispatcher,
 # keepalives and ssh always have headroom) and at free memory, and allows: 0 new slots at 3.0 per
-# core or under 8% memory (the protection floor: the host must stay reachable), min= (default 1)
+# core or under memfloor= (default 8) % memory (the protection floor: the host must stay
+# reachable), min= (default 1)
 # at 2.0 or under 15%, one fewer than nominal at 1.0 or under 25%, max= (default nominal + 1) when
 # under 0.5 and over 35%, else nominal. Holders are never taken back, only new asks wait.
 # DISPATCH_CORES, DISPATCH_LOAD1, DISPATCH_MEMFREE (percent) override the readings.
@@ -164,7 +165,7 @@ m_mem() {  # percent of memory that is free or reclaimable; nothing when it cann
   fi
 }
 m_eff() {  # sets slots (allowed now), nom (configured) and lim (the readings), from load and memory
-  local mn mx res c ec l mem p
+  local mn mx res c ec l mem p mf
   nom=$(m_conf slots); case $nom in ''|*[!0-9]*|0) nom=2 ;; esac
   mn=$(m_conf min); case $mn in ''|*[!0-9]*) mn=1 ;; esac; [ "$mn" -le "$nom" ] || mn=$nom
   mx=$(m_conf max); case $mx in ''|*[!0-9]*|0) mx=$((nom + 1)) ;; esac
@@ -174,9 +175,10 @@ m_eff() {  # sets slots (allowed now), nom (configured) and lim (the readings), 
   case $res in ''|*[!0-9]*) if [ "$c" -ge 4 ]; then res=1; else res=0; fi ;; esac
   ec=$((c - res)); [ "$ec" -ge 1 ] || ec=1
   l=$(m_load1); mem=$(m_mem); case $mem in ''|*[!0-9]*) mem=50 ;; esac
+  mf=$(m_conf memfloor); case $mf in ''|*[!0-9]*) mf=8 ;; esac
   p=$(awk -v x="${l:-0}" -v e="$ec" 'BEGIN{printf "%d", x * 100 / e}')  # load per usable core, x100
   lim="load1=${l:-?} usable_cores=$ec mem_free=$mem%"
-  if [ "$p" -ge 300 ] || [ "$mem" -lt 8 ]; then slots=0
+  if [ "$p" -ge 300 ] || [ "$mem" -lt "$mf" ]; then slots=0
   elif [ "$p" -ge 200 ] || [ "$mem" -lt 15 ]; then slots=$mn
   elif [ "$p" -ge 100 ] || [ "$mem" -lt 25 ]; then
     slots=$((nom - 1)); [ "$slots" -ge "$mn" ] || slots=$mn
